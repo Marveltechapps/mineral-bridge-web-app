@@ -7,6 +7,9 @@ const proxyTarget = (process.env.API_PROXY_TARGET || '').replace(/\/+$/, '');
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // The dev server is opened as both localhost and 127.0.0.1. Without this, Next.js 16
+  // blocks /_next dev resources for 127.0.0.1 and the app stays on the blank boot shell.
+  allowedDevOrigins: ['127.0.0.1'],
   experimental: {
     // Marks this checkout as the security-agent upgrade path (Next.js 16.4.6).
     agentUpgrade: 'security',
