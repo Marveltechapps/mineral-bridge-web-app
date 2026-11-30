@@ -97,7 +97,7 @@ export function AuctionScreen({ vm }: { vm: ViewModel }) {
       {vm.au?.lost ? (
         <div style={{ marginTop: '10px', padding: '14px 15px', borderRadius: '16px', background: '#F1F5F9' }}>
           <div style={{ fontSize: '14px', fontWeight: '600' }}>
-            {"This lot sold for "}{vm.au?.price}
+            {vm.au?.lostTitle || 'This lot sold for'}{vm.au?.closeReason === 'no_bids' ? '' : ' '}{vm.au?.closeReason === 'no_bids' ? '' : vm.au?.price}
           </div>
           <div style={{ fontSize: '12.5px', color: '#334155', marginTop: '4px', lineHeight: '1.45' }}>
             {vm.au?.lostNote}

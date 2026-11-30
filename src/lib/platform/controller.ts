@@ -6,6 +6,7 @@ import { compressImage, imageUrl, productImage } from '../images';
 import { kycDocLabel, kycDocRows, kycRequiredDocIds, lotAvailabilityLabel, otpEmailForDisplay, paymentNeedsReference, paymentSubmitError, pendingVariation, productHasLotDocuments, productIsAvailableOnRequest, productIsSoldOut, resolveCountryCode, screenPollsOrders } from '../mappers';
 import { Remote, IS_DEV, fmtBytes, contactIdentifier } from './remote';
 import type { RemoteHost } from './remote';
+import { sellerPayoutErrors } from './sellerPayout';
 import { EMPTY_USER, emptyDraft, emptyRefund, fresh as freshState } from './state';
 import { statusTone, topicLabel } from './supportVals';
 import type { OtpChannel, ProductDocumentType } from '../../api/types';
@@ -361,7 +362,7 @@ export class PlatformController {
       amount, sub: released ? 'Sent ' + logAt(/Payment released/) + ' · ' + (f.method || 'Bank transfer') : at('approved') ? 'Approved · Mineral Bridge is releasing your payment' : 'Released after the inspection reports are approved',
       txn: o.txn || '', hasTxn: !!o.txn, released,
       rows: rowsOf([['Agreed price', amount], ['Inspection & testing', 'Paid by Mineral Bridge'], ['Net payout', amount], ['Method', f.method || 'Not set yet'], ['Paid to', 'The account in your seller confirmation form'], ['Transaction ref', o.txn || ''], ['Released', released ? logAt(/Payment released/) : '']]),
-      viewAdvice: () => this.openOrderDoc(o, /payout|payment|advice|remit/i, 'The payment advice is not available yet'),
+      viewAdvice: () => { const d = ((o && o.docs) || []).find((x?: any) => x && x.type === 'payment_advice'); if (d) return this.openDoc({ t: 'api', num: d.number, oid: o.id }); this.flash('The payment advice is not available yet'); },
       next: [['Funds reach your account', 'Usually within 1–2 working days of release'], ['Pickup by the logistics partner', 'The logistics partner collects the sealed product from ' + (f.address || 'your site')], ['Received at the Mineral Bridge vault', 'Checked against the inspection report, then the sale is completed']].map(([t, b]: any, i?: any) => ({ n: String(i + 1), t, b }))
     };
     const sd = {
@@ -882,11 +883,7 @@ export class PlatformController {
   }
   submitSellConfirm(): any {
     if (!this.stepOpen()) return;
-    const f = this.state.sc, e: AnyObj = {};
-    if (!f.method) e.method = 'Choose how you want to be paid';
-    if (!f.bank.trim()) e.bank = f.method === 'UPI' ? 'Account holder name is required' : 'Bank / wallet name is required';
-    if (f.method === 'UPI') { if (!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(f.account.trim())) e.account = 'Enter a valid UPI ID, e.g. name@okbank'; }
-    else if (f.account.trim().length < 6) e.account = 'Enter a valid account or wallet number';
+    const f = this.state.sc, e: AnyObj = sellerPayoutErrors(f);
     if (!f.date) e.date = 'Choose an inspection date'; if (!f.time) e.time = 'Choose a time';
     if (!f.address.trim()) e.address = 'Inspection location is required';
     if (!f.c1) e.c = 'Tick the confirmation';
@@ -975,7 +972,7 @@ export class PlatformController {
       pfAvailBg: pf.avail ? '#1F2A44' : '#CBD5E1', pfAvailX: pf.avail ? '20px' : '2px', togglePfAvail: () => setPf({ avail: !pf.avail }), pfInspInstr: pf.inspInstr, setPfInspInstr: (e?: any) => setPf({ inspInstr: e.target.value }),
       pfC1Bg: pf.c1 ? '#1F2A44' : '#fff', pfC2Bg: pf.c2 ? '#1F2A44' : '#fff', togglePfC1: () => setPf({ c1: !pf.c1 }), togglePfC2: () => setPf({ c2: !pf.c2 }),
       pfErrList: Object.values(pe).filter(Boolean).join(' · '),
-      scMethods: chips(SELLPAY, sc.method, (v?: any) => setSc({ method: v })), scFields: sc.method === 'UPI' ? [fld(sc, se, setSc, 'bank', 'ACCOUNT HOLDER NAME'), fld(sc, se, setSc, 'account', 'UPI ID (e.g. name@bank)')] : [fld(sc, se, setSc, 'bank', 'BANK OR WALLET NAME'), fld(sc, se, setSc, 'account', 'ACCOUNT / WALLET NUMBER')],
+      scMethods: chips(SELLPAY, sc.method, (v?: any) => setSc({ method: v })), scFields: sc.method === 'UPI' ? [fld(sc, se, setSc, 'bank', 'ACCOUNT HOLDER NAME'), fld(sc, se, setSc, 'account', 'UPI ID (e.g. name@bank)')] : (sc.method === 'Bank transfer' || sc.method === 'NEFT' || sc.method === 'RTGS') ? [fld(sc, se, setSc, 'holder', 'ACCOUNT HOLDER NAME'), fld(sc, se, setSc, 'bank', 'BANK NAME'), fld(sc, se, setSc, 'account', 'ACCOUNT NUMBER'), fld(sc, se, setSc, 'account2', 'CONFIRM ACCOUNT NUMBER'), fld(sc, se, setSc, 'code', 'IFSC / SWIFT')] : [fld(sc, se, setSc, 'bank', 'BANK OR WALLET NAME'), fld(sc, se, setSc, 'account', 'ACCOUNT / WALLET NUMBER')],
       scDays: chips(days, sc.date, (v?: any) => setSc({ date: v })), scSlots: chips(SLOTS, sc.time, (v?: any) => setSc({ time: v })), scAddr: [fld(sc, se, setSc, 'address', 'INSPECTION & PICKUP LOCATION')],
       scC1Bg: sc.c1 ? '#1F2A44' : '#fff', toggleScC1: () => setSc({ c1: !sc.c1 }), scErrList: Object.values(se).filter(Boolean).join(' · '),
       hasReports: !!(o.company || o.sgs), noReports: !(o.company || o.sgs), hasCompany: !!o.company, hasSgs: !!o.sgs,
@@ -1185,7 +1182,7 @@ export class PlatformController {
     return types.some((t?: any) => !NON[t]);
   }
   aucOf(id?: any): any { return (this.state.auctions || []).find((a?: any) => a.id === (id || this.state.aid)); }
-  aucCur(a?: any): any { return a.bids.length ? a.bids[a.bids.length - 1].amt : a.start; }
+  aucCur(a?: any): any { if (a && a.status === 'ended' && a.winAmt > 0) return a.winAmt; return a.bids.length ? a.bids[a.bids.length - 1].amt : a.start; }
   aucInc(a?: any): any { return a.inc && a.inc > 0 ? a.inc : 500; }
   aucMin(a?: any): any { if (a.minNext && a.minNext > 0) return a.minNext; return a.bids.length ? this.aucCur(a) + this.aucInc(a) : a.start; }
   patchAuc(id?: any, fn?: any): any { this.setState((x?: any) => ({ auctions: x.auctions.map((a?: any) => a.id === id ? fn(JSON.parse(JSON.stringify(a))) : a) })); }
@@ -1257,9 +1254,9 @@ export class PlatformController {
     const leadOf = (a?: any) => a.leading !== undefined ? !!a.leading : !!(a.bids.length && a.bids[a.bids.length - 1].who === 'You');
     const card = (a?: any) => { const live = a.status === 'live', up = a.status === 'upcoming', mine = mineOf(a), lead = leadOf(a);
       return { id: a.id, name: nameOf(a), qty: qtyOf(a), img: imgOf(a), live, pill: live ? 'LIVE' : up ? 'UPCOMING' : 'ENDED', pillBg: live ? '#C2412D' : up ? '#F2C94C' : '#1F2A44', pillFg: live || !up ? '#fff' : '#1F2A44',
-        priceLabel: live ? 'Current bid' : up ? 'Starting bid' : 'Sold for', price: M.money(up ? a.start : this.aucCur(a)),
+        priceLabel: live ? 'Current bid' : up ? 'Starting bid' : a.closeReason === 'reserve_not_met' ? 'Highest bid' : a.closeReason === 'no_bids' ? 'Starting bid' : 'Sold for', price: M.money(up || a.closeReason === 'no_bids' ? a.start : this.aucCur(a)),
         timeLabel: live ? 'Ends in' : up ? 'Opens in' : 'Ended', time: live ? this.left(a.endsAt - now) : up ? this.left((a.startsAt || now) - now) : M.fmt(a.endsAt), timeFg: live && a.endsAt - now < 36e5 ? '#C2412D' : '#1F2A44',
-        myTag: a.result === 'won' ? 'You won' : a.result === 'lost' ? 'Outbid · ended' : live && mine ? (lead ? 'You are leading' : 'You are outbid') : up && s.reminders[a.id] ? 'Reminder on' : '',
+        myTag: a.result === 'won' ? 'You won' : a.result === 'lost' ? 'Outbid · ended' : a.closeReason === 'reserve_not_met' ? 'Reserve not met' : a.closeReason === 'no_bids' ? 'No bids' : live && mine ? (lead ? 'You are leading' : 'You are outbid') : up && s.reminders[a.id] ? 'Reminder on' : '',
         myBg: a.result === 'won' || (live && lead) ? '#E2F2E9' : (live && mine) || a.result === 'lost' ? '#FDECEA' : '#F1F5F9', myFg: a.result === 'won' || (live && lead) ? '#17704C' : (live && mine) || a.result === 'lost' ? '#B42318' : '#334155',
         tap: () => this.openAuction(a.id) }; };
     const TABS: any[] = [['live', 'Live', (a?: any) => a.status === 'live'], ['upcoming', 'Upcoming', (a?: any) => a.status === 'upcoming'], ['ended', 'Ended', (a?: any) => a.status === 'ended'], ['mine', 'My bids', (a?: any) => mineOf(a) || s.reminders[a.id]]];
@@ -1267,7 +1264,9 @@ export class PlatformController {
     const a = this.aucOf(), p = a ? prod(a) : ({} as AnyObj), inc = a ? this.aucInc(a) : 500;
     const au = !a ? {} : (() => { const live = a.status === 'live', up = a.status === 'upcoming', lead = leadOf(a), mine = mineOf(a), c = card(a);
       return Object.assign(c, { form: p.form || '', live, upcoming: up, canBid: live, leading: live && lead, outbid: live && !!a.outbid && !lead, won: a.result === 'won', lost: a.status === 'ended' && a.result !== 'won',
-        lostNote: mine ? 'Another bidder placed a higher bid. Turn on reminders for upcoming lots so you do not miss the next one.' : 'Bidding has closed for this lot.',
+        closeReason: a.closeReason || '',
+        lostTitle: a.closeReason === 'reserve_not_met' ? 'Reserve not met' : a.closeReason === 'no_bids' ? 'Closed with no bids' : 'This lot sold for',
+        lostNote: a.closeReason === 'reserve_not_met' ? 'The reserve was not met, so nobody won this lot.' : a.closeReason === 'no_bids' ? 'Bidding closed before any bid was placed.' : mine ? 'Another bidder placed a higher bid. Turn on reminders for upcoming lots so you do not miss the next one.' : 'Bidding has closed for this lot.',
         bidCount: (a.count != null ? a.count : a.bids.length) + ((a.count != null ? a.count : a.bids.length) === 1 ? ' bid' : ' bids') + ' · step ' + M.money(inc), timeSub: live ? 'until bidding closes' : up ? 'until bidding opens' : 'bidding closed',
         min: M.money(this.aucMin(a)), opens: up && a.startsAt ? M.fmt(a.startsAt) : '', startBid: M.money(a.start), autoNote: a.autoMax ? ' · auto-bid up to ' + M.money(a.autoMax) : '',
         rows: [['Lot', p.id || a.id], ['Quantity', qtyOf(a) || '—'], ['Purity', a.grade || (p.lab ? p.grade : 'Report on request')], ['Testing company', p.lab || '—'], ['Origin', p.origin || '—']].map(([k, v]: any, i?: any, arr?: any) => ({ k, v, line: i === arr.length - 1 ? 'transparent' : '#F1F5F9' })),
@@ -1436,6 +1435,8 @@ export class PlatformController {
     if (a.result === 'won') return Object.assign(base, { status: 'Won · pay now', pillBg: '#E2F2E9', pillFg: '#17704C', value: 'Winning bid ' + M.money(this.aucCur(a)), pct: '20%', next: 'Pay the winning bid to release the lot for dispatch.', tap: () => this.go('auctionWon', { aid: a.id }) });
     if (a.status === 'live') return Object.assign(base, { status: lead ? 'Leading' : 'Outbid', pillBg: lead ? '#E2F2E9' : '#FDECEA', pillFg: lead ? '#17704C' : '#B42318', value: 'Current ' + M.money(this.aucCur(a)), pct: '10%', next: (lead ? 'You are the highest bidder' : 'Another bidder is ahead. Bid again') + ' · ends in ' + this.left(a.endsAt - Date.now()) });
     if (a.status === 'upcoming') return Object.assign(base, { status: 'Reminder on', pillBg: '#FEF7E0', pillFg: '#8A5A06', value: 'Starts at ' + M.money(a.start), pct: '0%', next: 'Bidding opens ' + (a.startsAt ? M.fmt(a.startsAt) : 'soon') });
+    if (a.closeReason === 'reserve_not_met') return Object.assign(base, { status: 'Reserve not met', pillBg: '#F1F5F9', pillFg: '#334155', value: 'Highest bid ' + M.money(this.aucCur(a)), pct: '100%', next: 'The reserve was not met, so nobody won this lot.' });
+    if (a.closeReason === 'no_bids') return Object.assign(base, { status: 'No bids', pillBg: '#F1F5F9', pillFg: '#334155', value: 'Starting bid ' + M.money(a.start), pct: '100%', next: 'This auction closed with no bids.' });
     return Object.assign(base, { status: 'Not won', pillBg: '#F1F5F9', pillFg: '#334155', value: 'Sold for ' + M.money(this.aucCur(a)), pct: '100%', next: 'Another bidder won this lot.' });
   }
   openDoc(spec?: any): any { this.go('doc', { doc: spec }); }

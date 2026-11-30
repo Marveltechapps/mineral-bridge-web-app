@@ -3,6 +3,7 @@
 // that talks to the backend lives here and writes the result back into the controller state using the existing UI
 // shapes. Ported from the mobile app's `context/remote.ts`, with browser adaptations (web session cookie, File uploads,
 // window.open for documents).
+import { sellerPayoutBody } from './sellerPayout';
 import {
   getAccessToken, hasSession, hydrateSession, isApiError, isNetworkError, newIdempotencyKey, subscribeSession, CLIENT_ERROR_CODES,
 } from '../../api';
@@ -75,7 +76,6 @@ const TERMS_WIRE: Record<string, 'advance_100' | 'advance_30_70' | 'lc_at_sight'
 const PAY_WIRE: Record<string, 'bank_transfer' | 'neft' | 'rtgs' | 'upi' | 'net_banking' | 'btc' | 'lc' | 'other'> = {
   'Bank transfer': 'bank_transfer', NEFT: 'neft', RTGS: 'rtgs', UPI: 'upi', 'Net banking': 'net_banking', Bitcoin: 'btc', 'Letter of credit': 'lc', 'Other approved method': 'other',
 };
-const PAYOUT_WIRE: Record<string, string> = { 'Bank transfer': 'bank_transfer', NEFT: 'bank_transfer', RTGS: 'bank_transfer', UPI: 'upi', Bitcoin: 'btc', 'Other approved method': 'other' };
 const REFUND_WIRE: Record<string, RefundReasonWire> = {
   'Delivery delayed': 'delivery_delayed', 'Quantity or quality issue': 'quantity_quality', 'Damaged in transit': 'damaged_in_transit',
   'Paid twice': 'paid_twice', 'No longer needed': 'no_longer_needed', Other: 'other',
@@ -812,7 +812,9 @@ export class Remote {
         const insp = c.docs.find(x => x.type === 'inspection_report'), sgs = c.docs.find(x => x.type === 'test_certificate'), rec = c.docs.find(x => x.type === 'payment_receipt');
         c.company = insp ? { by: 'Mineral Bridge inspection team', at: insp.at, result: 'Report issued' } : undefined;
         c.sgs = sgs ? { no: sgs.number, at: sgs.at, result: 'Report issued' } : undefined;
-        if (rec && c.idx >= st.findIndex(x => x.key === 'payOk')) c.txn = rec.number;
+        const advice = c.docs.find(x => x.type === 'payment_advice');
+        if (advice && c.kind === 'sell') c.txn = advice.number;
+        else if (rec && c.idx >= st.findIndex(x => x.key === 'payOk')) c.txn = rec.number;
       }
       if (ship) c.ship = mapShipment(ship, c);
       return c;
@@ -877,6 +879,11 @@ export class Remote {
 
   private orderFail(e: unknown, key: 'shipErr' | 'pfErr' | 'scErr' | 'draftErr') {
     const fe = this.fieldErrs(e);
+    if (key === 'scErr') {
+      if (fe.bankName) fe.bank = fe.bankName;
+      if (fe.ifsc) fe.code = fe.ifsc;
+      if (fe.upiId) fe.account = fe.upiId;
+    }
     if (Object.keys(fe).length) return this.s.err(key, fe);
     if (isApiError(e) && /kyc|role/.test(e.code)) this.bg(this.loadMe());
     this.s.flash(apiMessage(e));
@@ -982,7 +989,7 @@ export class Remote {
 
   async submitSellerForm() {
     const o = this.s.order(), f = this.st.sc; if (!o) return;
-    const payout = { method: PAYOUT_WIRE[f.method] ?? 'other', label: f.method, ...(f.method === 'UPI' ? { holder: f.bank.trim(), upiId: f.account.trim() } : { bankName: f.bank.trim(), account: f.account.trim() }) };
+    const payout = sellerPayoutBody(f);
     await this.act('sellerform', o.id, (ver, c) => ordersSvc.submitSellerForm(c.id, { payout, inspectionSlot: { date: f.date, time: f.time, address: f.address.trim() }, confirmed: true, version: ver }), {
       success: 'Form submitted for approval', done: (u) => { this.s.patchOrder(u.id, c => ({ ...c, form: { method: f.method, date: f.date, time: f.time, address: f.address.trim() } })); this.s.setState({ scErr: {} }); this.s.afterStep(); },
       onFail: e => this.orderFail(e, 'scErr'),
@@ -1334,9 +1341,22 @@ export class Remote {
       case 'bidder.outbid': this.s.patchAuc(id, c => { c.outbid = true; c.leading = false; return c; }); this.s.flash('You have been outbid'); return;
       case 'auction.extended': this.s.patchAuc(id, c => { c.endsAt = ts(ev.data.closesAt); return c; }); this.s.flash('Bidding extended'); return;
       case 'auction.closed': {
-        const won = ev.data.outcome === 'won', mine = !!ev.data.yourBid || a.mine;
-        this.s.patchAuc(id, c => { c.status = 'ended'; c.endsAt = Math.min(c.endsAt, Date.now()); c.result = won ? 'won' : mine ? 'lost' : 'closed'; c.outbid = false; return c; });
-        if (won && this.st.screen === 'auction' && this.st.aid === id) this.s.go('auctionWon'); else this.s.flash(mine ? 'Auction ended' : 'Auction ended');
+        const outcome = ev.data.outcome;
+        const won = outcome === 'won';
+        const unsold = outcome === 'reserve_not_met' || outcome === 'unsold' || outcome === 'no_bids';
+        const mine = !!ev.data.yourBid || a.mine;
+        const winAmt = ev.data.winningBid ? moneyMajor(ev.data.winningBid) : undefined;
+        this.s.patchAuc(id, c => {
+          c.status = 'ended';
+          c.endsAt = Math.min(c.endsAt, Date.now());
+          c.result = won ? 'won' : unsold ? 'closed' : mine ? 'lost' : 'closed';
+          c.closeReason = outcome === 'no_bids' ? 'no_bids' : unsold ? 'reserve_not_met' : 'sold';
+          if (winAmt) c.winAmt = winAmt;
+          c.outbid = false;
+          return c;
+        });
+        if (won && this.st.screen === 'auction' && this.st.aid === id) this.s.go('auctionWon');
+        else this.s.flash(won ? 'You won this auction' : unsold ? (outcome === 'no_bids' ? 'Auction closed with no bids' : 'Auction closed · reserve not met') : mine ? 'Auction ended · another bidder won' : 'Auction ended');
         this.reloadAuctionSoon(id);
         return;
       }

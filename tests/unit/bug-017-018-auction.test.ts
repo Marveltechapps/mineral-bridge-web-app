@@ -58,6 +58,33 @@ describe('BUG-017/018: auction auto-bid + winner mapping', () => {
     expect(a.result).not.toBe('won');
   });
 
+  it('reserve not met is closed, not a win', () => {
+    const a = mapAuctionDetail(
+      baseDetail({
+        outcome: { result: 'reserve_not_met', winnerId: null, youWon: false },
+      }),
+    );
+    expect(a.result).toBe('closed');
+    expect(a.closeReason).toBe('reserve_not_met');
+  });
+
+  it('youWon stores the winning amount and order reference', () => {
+    const a = mapAuctionDetail(
+      baseDetail({
+        outcome: {
+          result: 'sold',
+          winnerId: 'u1',
+          youWon: true,
+          winningBid: { amount: 150000, currency: 'USD', scale: 2 },
+          orderRef: 'MB-1042',
+        },
+      }),
+    );
+    expect(a.result).toBe('won');
+    expect(a.winAmt).toBe(1500);
+    expect(a.orderId).toBe('MB-1042');
+  });
+
   it('BUG-018 neighbouring: applyMyBid won status', () => {
     const row: MyBidRow = {
       auctionId: 'auc_1',
@@ -90,6 +117,41 @@ describe('BUG-017/018: auction auto-bid + winner mapping', () => {
     );
     expect(a.result).toBe('won');
     expect(a.status).toBe('ended');
+  });
+
+  it('applyMyBid does not mark a reserve miss as a loss to another bidder', () => {
+    const a = applyMyBid(
+      {
+        id: 'MB-A-1',
+        sid: 'auc_1',
+        pid: '',
+        name: 'Gold',
+        unit: 'kg',
+        grade: '',
+        qty: 1,
+        status: 'ended',
+        start: 1000,
+        endsAt: Date.now(),
+        bids: [],
+        inc: 500,
+        mine: true,
+      },
+      {
+        auctionId: 'auc_1',
+        auctionName: 'Gold',
+        imageUrl: null,
+        yourBid: { amount: 100000, currency: 'USD', scale: 2 },
+        highestBid: { amount: 100000, currency: 'USD', scale: 2 },
+        youAreHighest: true,
+        status: 'reserve_not_met',
+        outcome: 'reserve_not_met',
+        winningBid: { amount: 100000, currency: 'USD', scale: 2 },
+        closesAt: new Date().toISOString(),
+      },
+    );
+    expect(a.result).toBe('closed');
+    expect(a.closeReason).toBe('reserve_not_met');
+    expect(a.winAmt).toBe(1000);
   });
 
   it('BUG-017: syncAutoBid registers when on with positive max', () => {
