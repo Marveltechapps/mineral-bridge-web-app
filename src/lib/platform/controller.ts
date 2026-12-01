@@ -3,7 +3,7 @@
 // renderVals() returns the values the screen components in src/components/platform render against.
 import { MB4 } from './data';
 import { compressImage, imageUrl, productImage } from '../images';
-import { kycDocLabel, kycDocRows, kycRequiredDocIds, lotAvailabilityLabel, otpEmailForDisplay, paymentNeedsReference, paymentSubmitError, pendingVariation, productHasLotDocuments, productIsAvailableOnRequest, productIsSoldOut, resolveCountryCode, screenPollsOrders } from '../mappers';
+import { formatOtpCountdown, inOrderQueue, kycDocLabel, kycDocRows, kycRequiredDocIds, lotAvailabilityLabel, otpEmailForDisplay, paymentNeedsReference, paymentSubmitError, pendingVariation, productHasLotDocuments, productIsAvailableOnRequest, productIsSoldOut, resolveCountryCode, screenPollsOrders } from '../mappers';
 import { Remote, IS_DEV, fmtBytes, contactIdentifier } from './remote';
 import type { RemoteHost } from './remote';
 import { sellerPayoutErrors } from './sellerPayout';
@@ -16,6 +16,8 @@ type AnyObj = Record<string, any>;
 export const DEV_TOOLS = IS_DEV && process.env.NEXT_PUBLIC_MB_DEV_TOOLS === '1';
 const X = (): any => MB4;
 const IMG = (n: any) => "url('" + imageUrl(String(n || 'cat-precious')).replace(/'/g, '%27') + "')";
+/** Auction photos only: a real http(s) or storage URL. Missing images stay a neutral tile, not a stock photo. */
+const AUC_IMG = (n?: any) => { const s = String(n || ''); return (/^https?:\/\//i.test(s) || s.startsWith('/storage/') || s.startsWith('/assets/')) ? "url('" + s.replace(/'/g, '%27') + "')" : 'none'; };
 const EMPTY_PRODUCT: AnyObj = { id: '', mineral: '', name: '', form: '', avail: 0, unit: '', min: 0, grade: '', lab: '', cert: '', origin: '', img: 'cat-precious', ref: 0 };
 const EMPTY_CAT: AnyObj = { id: '', name: '', img: 'cat-precious', minerals: [] };
 const PRODUCT_DOC: Record<string, ProductDocumentType> = { lotReport: 'lot_test_report', lotCoa: 'certificate_of_analysis', lotOrigin: 'origin_declaration' };
@@ -414,6 +416,7 @@ export class PlatformController {
     this._tick = setInterval(() => {
       const st = this.state; if (!st.ready) return;
       if (st.screen === 'pay' && st.pmethod === 'Bitcoin') return this.setState({ tick: Date.now() });
+      if (st.screen === 'otp') return this.setState({ tick: Date.now() });
       if (st.screen === 'chat') this.remote.pollChat();
       if (st.screen === 'supportThread') this.remote.pollSupport();
       if (screenPollsOrders(st.screen)) this.remote.pollOrders();
@@ -538,7 +541,7 @@ export class PlatformController {
       cart: { header: 1, canBack: 1, title: 'Cart', cta: s.cart.length ? 'Proceed to checkout' : '' },
       checkout: { header: 1, canBack: 1, title: 'Checkout', cta: s.placing ? 'Placing order…' : 'Place order' },
       placed: { cta: 'Track order', cta2: 'Continue browsing' },
-      orders: { tabs: 'orders', header: 1, title: 'Orders' }, order: { header: 1, canBack: 1, title: s.oid },
+      orders: { tabs: 'orders', header: 1, title: s.oqueue === 'history' ? 'Order history' : 'Orders' }, order: { header: 1, canBack: 1, title: s.oid },
       quote: { header: 1, canBack: 1, title: 'Quotation', cta: 'Accept quotation', cta2: 'Decline quotation', cta2Fg: '#B42318' },
       contract: { header: 1, canBack: 1, title: 'E-contract', cta: 'Sign e-contract' },
       payInsp: { header: 1, canBack: 1, title: 'Payment details', cta: 'Submit details' },
@@ -836,9 +839,9 @@ export class PlatformController {
       userFirst: u ? u.name.split(' ')[0] : 'Guest', isGuest: !u, kycBanner: !!u && u.kyc !== 'verified',
       kycBannerText: u && u.kyc === 'pending' ? 'KYC under review · ' + u.kycRef : u && u.kyc === 'rejected' ? 'KYC needs another document' : 'Complete KYC to buy or sell',
       goKycStatus: go('kycStatus'), goSignup: () => { this.setState((x?: any) => ({ auth: Object.assign({}, x.auth, { mode: 'signup' }) })); this.go('auth'); },
-      goBuy: () => this.jump('cats'), goSell: () => this.jump('sellCats'), goOrders: () => this.jump('orders'), goNotifs: go('notifs'),
+      goBuy: () => this.jump('cats'), goSell: () => this.jump('sellCats'), goOrders: () => { this.setState({ oqueue: 'active' }); this.jump('orders'); }, goNotifs: go('notifs'),
       unread: (() => { const n = s.unread || s.notifs.filter((x?: any) => !x.read).length; return n ? String(n) : ''; })(),
-      homeStats: [['Action needed', actN, 'orders'], ['Active orders', mine.filter((v?: any) => v.kind === 'buy' && !v.done && !v.rej).length, 'orders'], ['Sell requests', mine.filter((v?: any) => v.kind === 'sell' && !v.done && !v.rej).length, 'orders']].map(([l, n, to]: any) => ({ l, n: String(n), tap: () => { this.setState({ otab: l === 'Sell requests' ? 'sell' : 'buy' }); this.jump(to); } })),
+      homeStats: [['Action needed', actN, 'orders'], ['Active orders', s.orders.filter((o?: any) => o.kind === 'buy' && this.orderInQueue(o, 'active')).length, 'orders'], ['Sell requests', s.orders.filter((o?: any) => o.kind === 'sell' && this.orderInQueue(o, 'active')).length, 'orders']].map(([l, n, to]: any) => ({ l, n: String(n), tap: () => { this.setState({ otab: l === 'Sell requests' ? 'sell' : 'buy', oqueue: 'active' }); this.jump(to); } })),
       needYou: mine.filter((v?: any) => v.you).slice(0, 3).map((v?: any) => ({ id: v.id, title: v.title, action: v.actionLabel, tap: () => this.go('order', { oid: v.id }) })), hasNeedYou: actN > 0 && !!u,
       homeCats: M.CATS.map((c?: any) => ({ name: c.name, n: M.PRODUCTS.filter((x?: any) => c.minerals.some(([m]: any) => m === x.mineral)).length + ' lots', img: IMG(c.img), tap: () => this.go('minerals', { cat: c.id, search: '' }) })),
       search: s.search, setSearch: (e?: any) => this.setState({ search: e.target.value }), clearSearch: () => this.setState({ search: '' }),
@@ -890,13 +893,31 @@ export class PlatformController {
     if (Object.keys(e).length) return this.err('scErr', e);
     void this.task(this.remote.submitSellerForm());
   }
-  /** The Orders screen lists (buying / selling / auctions). Needed even when there is no current order. */
+  orderQueue(): 'active' | 'history' { return this.state.oqueue === 'history' ? 'history' : 'active'; }
+  orderInQueue(o?: any, queue: 'active' | 'history' = this.orderQueue()): boolean {
+    if (!o) return false;
+    return inOrderQueue(o, this.view(o), queue);
+  }
+  /** Auction rows that are not tied to an order stay on the active list. A linked order follows that order's queue. */
+  aucInQueue(a?: any, queue: 'active' | 'history' = this.orderQueue()): boolean {
+    const o = a && a.orderId && this.state.orders.find((x?: any) => x.id === a.orderId);
+    if (!o) return queue === 'active';
+    return this.orderInQueue(o, queue);
+  }
+  /** The Orders screen lists (buying / selling / auctions), split into in-progress and order history. */
   orderListVals(): any {
-    const s = this.state;
+    const s = this.state, queue = this.orderQueue(), history = queue === 'history';
+    const aucs = this.myAucs().filter((a?: any) => this.aucInQueue(a, queue));
+    const ofKind = (id?: any) => s.orders.filter((x?: any) => x.kind === id && !x.auction && this.orderInQueue(x, queue));
     return {
-      orderTabs: [['buy', 'Buying'], ['sell', 'Selling'], ['auction', 'Auctions']].map(([id, l]: any) => ({ label: l + ' · ' + (id === 'auction' ? this.myAucs().length : s.orders.filter((x?: any) => x.kind === id && !x.auction).length), bg: s.otab === id ? '#1F2A44' : 'transparent', fg: s.otab === id ? '#F8FAFC' : '#5B6B82', tap: () => this.setState({ otab: id }) })),
-      orderList: s.otab === 'auction' ? this.myAucs().map((a?: any) => this.aucOrderCard(a)) : s.orders.filter((x?: any) => x.kind === s.otab && !x.auction).map((x?: any) => Object.assign(this.view(x), { tap: () => this.go('order', { oid: x.id }) })),
-      noOrders: s.otab === 'auction' ? !this.myAucs().length : !s.orders.some((x?: any) => x.kind === s.otab && !x.auction), ordersEmptyCta: s.otab === 'buy' ? 'Browse minerals' : s.otab === 'auction' ? 'Browse auctions' : 'Sell a mineral', ordersEmptyTap: () => s.otab === 'auction' ? this.go('auctions', { atab: 'live' }) : this.jump(s.otab === 'buy' ? 'cats' : 'sellCats'),
+      queueTabs: [['active', 'Active'], ['history', 'History']].map(([id, l]: any) => ({ label: l, bg: queue === id ? '#1F2A44' : 'transparent', fg: queue === id ? '#F8FAFC' : '#5B6B82', tap: () => this.setState({ oqueue: id }) })),
+      orderTabs: [['buy', 'Buying'], ['sell', 'Selling'], ['auction', 'Auctions']].map(([id, l]: any) => ({ label: l + ' · ' + (id === 'auction' ? aucs.length : ofKind(id).length), bg: s.otab === id ? '#1F2A44' : 'transparent', fg: s.otab === id ? '#F8FAFC' : '#5B6B82', tap: () => this.setState({ otab: id }) })),
+      orderList: s.otab === 'auction' ? aucs.map((a?: any) => this.aucOrderCard(a)) : ofKind(s.otab).map((x?: any) => Object.assign(this.view(x), { tap: () => this.go('order', { oid: x.id }) })),
+      noOrders: s.otab === 'auction' ? !aucs.length : !ofKind(s.otab).length,
+      ordersEmptyTitle: history ? 'No completed orders' : 'Nothing here yet',
+      ordersEmptyMsg: history ? 'Completed purchases and sales appear here. Cancelled and rejected orders stay here too.' : 'Orders and sell requests appear here with full tracking.',
+      ordersEmptyCta: history ? 'View active orders' : s.otab === 'buy' ? 'Browse minerals' : s.otab === 'auction' ? 'Browse auctions' : 'Sell a mineral',
+      ordersEmptyTap: history ? () => this.setState({ oqueue: 'active' }) : () => s.otab === 'auction' ? this.go('auctions', { atab: 'live' }) : this.jump(s.otab === 'buy' ? 'cats' : 'sellCats'),
       ordersLoading: !!s.ordersLoading
     };
   }
@@ -1096,7 +1117,7 @@ export class PlatformController {
         code, boxes: [0, 1, 2, 3].map(i => ({ v: code[i] || '', border: code.length === i ? '#1F2A44' : '#E2E8F0' })),
         setCode: (e?: any) => this.setState({ contactCode: String(e.target.value).replace(/\D/g, '').slice(0, 4), contactErr: '' }),
         err: s.contactErr, devOtp: IS_DEV ? ch.devOtp : '',
-        resendOff: off, resendFg: wait > 0 || s.contactBusy ? '#5B6B82' : '#8A6508', resendLabel: wait > 0 ? 'Resend code in ' + wait + 's' : 'Resend code',
+        resendOff: off, resendFg: wait > 0 || s.contactBusy ? '#5B6B82' : '#8A6508', resendLabel: wait > 0 ? formatOtpCountdown(ch.resendAt - Date.now()) : 'Resend code',
         resend: () => { if (off) return; void this.task(this.remote.resendContactChange()); }
       } : { active: false }
     };
@@ -1144,7 +1165,7 @@ export class PlatformController {
       pTags: [bt ? 'Buyer · ' + bt : '', stp ? 'Seller · ' + stp : ''].filter(Boolean).map((t?: any) => ({ t })),
       pContact: u ? [u.phone, u.email].filter(Boolean).join(' · ') : '', kycWord, kycBg: kycTone[0], kycFg: kycTone[1], signedIn: !!u, guest: !u,
       menu: u ? [['ACCOUNT', [['Edit profile', 'Name, business, contact', 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', () => { this.setState({ edit: { name: u.name, business: u.business, email: u.email || '', phone: u.phone || '', country: u.country || '' }, editErr: {} }); this.go('editProfile'); }], ['Buyer / seller type', [bt, stp].filter(Boolean).join(' + '), 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9', () => { this.setState({ reg: Object.assign({}, s.reg, { role: u.role, buyerType: u.buyerType || '', sellerType: u.sellerType || '' }), regErr: '' }); this.go('bizType'); }], ['KYC & documents', kycWord, 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', go('kycStatus')]]],
-        ['ACTIVITY', [['Auctions', (s.auctions || []).filter((a?: any) => a.status === 'live').length + ' live · ' + (s.auctions || []).filter((a?: any) => (a.mine || a.bids.some((b?: any) => b.who === 'You')) && a.status !== 'ended').length + ' with your bids', 'M14 3.5 20.5 10 17 13.5 10.5 7zM10.5 7 4 13.5 7.5 17 14 10.5M3 21h9', () => this.go('auctions', { atab: 'live' })], ['Refunds', (() => { const n = s.orders.filter((x?: any) => x.refund && !['refunded', 'declined'].includes(x.refund.status)).length; return n ? n + ' in progress' : 'Request and track refunds'; })(), 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5', () => this.go('refunds')], ['Orders & sell requests', s.orders.length + ' in your history', 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 12h6M9 16h4', () => this.jump('orders')], ['Notifications', (s.unread || s.notifs.filter((n?: any) => !n.read).length) + ' unread', 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0', go('notifs')], ['Notification channels', ['email', 'sms', 'whatsapp', 'push'].filter((k?: any) => s.prefs[k]).length + ' of 4 on', 'M4 4h16v12H5.2L4 17.2z', go('prefs')]]],
+        ['ACTIVITY', [['Auctions', (s.auctions || []).filter((a?: any) => a.status === 'live').length + ' live · ' + (s.auctions || []).filter((a?: any) => (a.mine || a.bids.some((b?: any) => b.who === 'You')) && a.status !== 'ended').length + ' with your bids', 'M14 3.5 20.5 10 17 13.5 10.5 7zM10.5 7 4 13.5 7.5 17 14 10.5M3 21h9', () => this.go('auctions', { atab: 'live' })], ['Refunds', (() => { const n = s.orders.filter((x?: any) => x.refund && !['refunded', 'declined'].includes(x.refund.status)).length; return n ? n + ' in progress' : 'Request and track refunds'; })(), 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5', () => this.go('refunds')], ['Orders & sell requests', s.orders.filter((x?: any) => this.orderInQueue(x, 'active')).length + ' in progress', 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 12h6M9 16h4', () => { this.setState({ oqueue: 'active' }); this.jump('orders'); }], ['Order history', s.orders.filter((x?: any) => this.orderInQueue(x, 'history') && (x.serverStatus === 'completed' || x.serverStatus === 'received' || this.view(x).status === 'Completed')).length + ' completed', 'M20 6L9 17l-5-5', () => { this.setState({ oqueue: 'history' }); this.jump('orders'); }], ['Notifications', (s.unread || s.notifs.filter((n?: any) => !n.read).length) + ' unread', 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0', go('notifs')], ['Notification channels', ['email', 'sms', 'whatsapp', 'push'].filter((k?: any) => s.prefs[k]).length + ' of 4 on', 'M4 4h16v12H5.2L4 17.2z', go('prefs')]]],
         ['HELP', [['Help & support', 'Phone, SMS, email, WhatsApp, chat', 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01', go('help')]]]].map(([h, rows]: any) => ({ h, rows: rows.map(([l, sub, icon, tap]: any, i?: any) => ({ l, sub, icon, tap, line: i === rows.length - 1 ? 'transparent' : '#F1F5F9' })) })) : [],
       logout: () => this.setState({ sheet: 'logout' }),
       editFields: [['name', 'FULL NAME'], ['business', 'BUSINESS NAME'], ['phone', 'MOBILE'], ['email', 'EMAIL'], ['country', 'COUNTRY']].map(([k, l]: any) => ({ k, l, contact: k === 'phone' || k === 'email', v: ed[k] || '', err: ee[k] || '', border: ee[k] ? '#B42318' : '#E2E8F0', set: (e?: any) => setE({ [k]: e.target.value }) })),
@@ -1248,7 +1269,7 @@ export class PlatformController {
   auctionVals(): any {
     const s = this.state, M = X(), now = Date.now(), A = s.auctions || [];
     const prod = (a?: any) => (a.pid && M.product(a.pid)) || ({} as AnyObj);
-    const nameOf = (a?: any) => a.name || prod(a).name || a.id, unitOf = (a?: any) => a.unit || prod(a).unit || '', imgOf = (a?: any) => IMG(a.imageUrl || prod(a).img || 'cat-precious');
+    const nameOf = (a?: any) => a.name || prod(a).name || a.id, unitOf = (a?: any) => a.unit || prod(a).unit || '', imgOf = (a?: any) => AUC_IMG(a.imageUrl || (a.pid && prod(a).img));
     const qtyOf = (a?: any) => (a.qty ? a.qty + ' ' + unitOf(a) : '');
     const mineOf = (a?: any) => !!a.mine || a.bids.some((b?: any) => b.who === 'You');
     const leadOf = (a?: any) => a.leading !== undefined ? !!a.leading : !!(a.bids.length && a.bids[a.bids.length - 1].who === 'You');
@@ -1430,7 +1451,7 @@ export class PlatformController {
   aucOrderCard(a?: any): any {
     const s = this.state, M = X(), p = (a.pid && M.product(a.pid)) || ({} as AnyObj), o = a.orderId && s.orders.find((x?: any) => x.id === a.orderId);
     const lead = a.leading !== undefined ? !!a.leading : !!(a.bids.length && a.bids[a.bids.length - 1].who === 'You');
-    const base = { id: a.id, title: a.name || p.name || a.id, qtyLine: a.qty ? a.qty + ' ' + (a.unit || p.unit || '') : '', img: a.imageUrl ? IMG(a.imageUrl) : PIMG(p), tap: () => this.openAuction(a.id) };
+    const base = { id: a.id, title: a.name || p.name || a.id, qtyLine: a.qty ? a.qty + ' ' + (a.unit || p.unit || '') : '', img: AUC_IMG(a.imageUrl || (a.pid && p.img)), tap: () => this.openAuction(a.id) };
     if (o) { const v = this.view(o); return Object.assign(base, { id: a.id + ' · ' + o.id, status: v.status, pillBg: v.pillBg, pillFg: v.pillFg, value: M.money(this.aucCur(a)), pct: v.pct, next: v.next, tap: () => this.go('order', { oid: o.id }) }); }
     if (a.result === 'won') return Object.assign(base, { status: 'Won · pay now', pillBg: '#E2F2E9', pillFg: '#17704C', value: 'Winning bid ' + M.money(this.aucCur(a)), pct: '20%', next: 'Pay the winning bid to release the lot for dispatch.', tap: () => this.go('auctionWon', { aid: a.id }) });
     if (a.status === 'live') return Object.assign(base, { status: lead ? 'Leading' : 'Outbid', pillBg: lead ? '#E2F2E9' : '#FDECEA', pillFg: lead ? '#17704C' : '#B42318', value: 'Current ' + M.money(this.aucCur(a)), pct: '10%', next: (lead ? 'You are the highest bidder' : 'Another bidder is ahead. Bid again') + ' · ends in ' + this.left(a.endsAt - Date.now()) });
@@ -1549,7 +1570,8 @@ export class PlatformController {
           ? otpEmailForDisplay(a.value, s.maskedDest)
           : (s.maskedDest || ((a.cc || '+234') + ' ' + (a.value.trim().replace(/^0+/, '') || 'your number'))),
       otp: s.otp, setOtp: (e?: any) => this.setState({ otp: e.target.value.replace(/\D/g, '').slice(0, 4), otpErr: '' }), otpBoxes: boxes, otpErr: s.otpErr,
-      resendOtp: () => { void this.task(this.remote.resendOtp()); },
+      otpCanResend: s.resendAt <= Date.now() && !s.authBusy, otpClock: formatOtpCountdown(s.resendAt - Date.now()),
+      resendOtp: () => { if (this.state.resendAt > Date.now() || this.state.authBusy) return; void this.task(this.remote.resendOtp()); },
       roleOpts: [['buyer', 'Buyer', 'Buy verified minerals'], ['seller', 'Seller', 'Sell minerals to Mineral Bridge'], ['both', 'Both', 'Buy and sell from one account']].map(([id, name, sub]: any) => Object.assign({ name, sub, tap: () => setR({ role: id }) }, sel(r.role === id))),
       showBuyer: r.role === 'buyer' || r.role === 'both', showSeller: r.role === 'seller' || r.role === 'both',
       buyerOpts: M.BUYER_TYPES.map(([id, name, sub]: any) => Object.assign({ name, sub, tap: () => setR({ buyerType: id }) }, sel(r.buyerType === id))),

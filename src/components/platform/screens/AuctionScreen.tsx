@@ -41,7 +41,7 @@ export function AuctionScreen({ vm }: { vm: ViewModel }) {
           </span>
         </div>
       ) : null}
-      <div style={{ position: 'relative', height: '200px', borderRadius: '24px', overflow: 'hidden', backgroundSize: 'cover', backgroundPosition: 'center', backgroundImage: str(vm.au?.img) }}>
+      <div style={{ position: 'relative', height: '200px', borderRadius: '24px', overflow: 'hidden', backgroundColor: '#F1F5F9', backgroundSize: 'cover', backgroundPosition: 'center', backgroundImage: str(vm.au?.img) }}>
         <div style={{ position: 'absolute', inset: '0', background: 'linear-gradient(180deg,rgba(15,23,42,0) 35%,rgba(15,23,42,.85))' }} />
         <span style={{ position: 'absolute', left: '12px', top: '12px', display: 'flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: '700', background: str(vm.au?.pillBg), color: str(vm.au?.pillFg) }}>
           {vm.au?.live ? (

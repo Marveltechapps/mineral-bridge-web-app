@@ -101,7 +101,7 @@ export function AuctionsScreen({ vm }: { vm: ViewModel }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(340px,1fr))', gap: '12px', marginTop: '14px' }}>
         {list(vm.aucList).map((a, index) => (
           <div key={index} className="mb-press-3" onClick={a?.tap} role="button" style={{ transition: 'transform .12s', cursor: 'pointer', borderRadius: '20px', background: '#fff', border: '1px solid #E2E8F0', padding: '10px', display: 'flex', gap: '12px', animation: 'rise .35s ease-out both' }}>
-            <div style={{ position: 'relative', width: '96px', height: '96px', flex: 'none', borderRadius: '14px', backgroundSize: 'cover', backgroundPosition: 'center', backgroundImage: str(a?.img) }}>
+            <div style={{ position: 'relative', width: '96px', height: '96px', flex: 'none', borderRadius: '14px', backgroundColor: '#F1F5F9', backgroundSize: 'cover', backgroundPosition: 'center', backgroundImage: str(a?.img) }}>
               <span style={{ position: 'absolute', left: '6px', top: '6px', display: 'flex', alignItems: 'center', gap: '5px', padding: '3px 8px', borderRadius: '99px', fontSize: '10px', fontWeight: '700', letterSpacing: '.3px', background: str(a?.pillBg), color: str(a?.pillFg) }}>
                 {a?.live ? (
                   <span style={{ width: '6px', height: '6px', borderRadius: '3px', background: '#fff', animation: 'pulse 1.2s ease-in-out infinite' }} />

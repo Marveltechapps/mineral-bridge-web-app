@@ -6,6 +6,13 @@ import { Val } from '../ui/Val';
 export function OrdersScreen({ vm }: { vm: ViewModel }) {
   return (
     <div style={{ padding: '0', animation: 'fadeUp .45s cubic-bezier(.2,.8,.2,1) both' }}>
+      <div role="tablist" aria-label="Order queue" style={{ display: 'flex', gap: '3px', padding: '4px', borderRadius: '16px', background: '#E2E8F0', marginBottom: '10px' }}>
+        {list(vm.queueTabs).map((t, index) => (
+          <div key={index} onClick={t?.tap} role="tab" style={{ cursor: 'pointer', flex: '1', height: '40px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13.5px', fontWeight: '600', transition: 'background .2s', background: str(t?.bg), color: str(t?.fg) }}>
+            <Val v={t?.label} />
+          </div>
+        ))}
+      </div>
       <div style={{ display: 'flex', gap: '3px', padding: '4px', borderRadius: '16px', background: '#E2E8F0' }}>
         {list(vm.orderTabs).map((t, index) => (
           <div key={index} onClick={t?.tap} role="tab" style={{ cursor: 'pointer', flex: '1', height: '40px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13.5px', fontWeight: '600', transition: 'background .2s', background: str(t?.bg), color: str(t?.fg) }}>
@@ -58,7 +65,7 @@ export function OrdersScreen({ vm }: { vm: ViewModel }) {
                   {v?.id}
                 </div>
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', minWidth: '0' }}>
-                  <div style={{ width: '36px', height: '36px', flex: 'none', borderRadius: '9px', backgroundSize: 'cover', backgroundPosition: 'center', backgroundImage: str(v?.img) }} />
+                  <div style={{ width: '36px', height: '36px', flex: 'none', borderRadius: '9px', backgroundColor: '#F1F5F9', backgroundSize: 'cover', backgroundPosition: 'center', backgroundImage: str(v?.img) }} />
                   <div style={{ minWidth: '0' }}>
                     <div style={{ fontSize: '13.5px', fontWeight: '600', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {v?.title}
@@ -97,7 +104,7 @@ export function OrdersScreen({ vm }: { vm: ViewModel }) {
           {list(vm.orderList).map((v, index) => (
             <div key={index} className="mb-press-3" onClick={v?.tap} role="button" style={{ transition: 'transform .12s', cursor: 'pointer', borderRadius: '20px', background: '#fff', border: '1px solid #E2E8F0', padding: '12px' }}>
               <div style={{ display: 'flex', gap: '12px' }}>
-                <div style={{ width: '58px', height: '58px', flex: 'none', borderRadius: '13px', backgroundSize: 'cover', backgroundPosition: 'center', backgroundImage: str(v?.img) }} />
+                <div style={{ width: '58px', height: '58px', flex: 'none', borderRadius: '13px', backgroundColor: '#F1F5F9', backgroundSize: 'cover', backgroundPosition: 'center', backgroundImage: str(v?.img) }} />
                 <div style={{ flex: '1', minWidth: '0' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center' }}>
                     <span style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '11px', color: '#5B6B82' }}>
@@ -128,10 +135,10 @@ export function OrdersScreen({ vm }: { vm: ViewModel }) {
       {vm.noOrders ? (
         <div style={{ borderRadius: '20px', background: '#fff', border: '1px solid #E2E8F0', padding: '26px 20px', textAlign: 'center' }}>
           <div style={{ fontSize: '15px', fontWeight: '600' }}>
-            Nothing here yet
+            <Val v={vm.ordersEmptyTitle} />
           </div>
           <div style={{ fontSize: '13px', color: '#5B6B82', marginTop: '6px' }}>
-            Orders and sell requests appear here with full tracking.
+            <Val v={vm.ordersEmptyMsg} />
           </div>
           <div onClick={vm.ordersEmptyTap} style={{ cursor: 'pointer', margin: '14px auto 0', width: '170px', height: '44px', borderRadius: '14px', background: '#1F2A44', color: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13.5px', fontWeight: '600' }}>
             <Val v={vm.ordersEmptyCta} />

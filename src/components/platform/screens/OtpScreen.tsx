@@ -34,8 +34,8 @@ export function OtpScreen({ vm }: { vm: ViewModel }) {
         <span style={{ color: '#5B6B82' }}>
           Didn’t get it?
         </span>
-        <span onClick={vm.resendOtp} style={{ cursor: 'pointer', fontWeight: '600', color: '#8A6508' }}>
-          Resend code
+        <span onClick={vm.otpCanResend ? vm.resendOtp : undefined} role="button" aria-disabled={vm.otpCanResend ? undefined : true} style={{ cursor: vm.otpCanResend ? 'pointer' : 'default', fontWeight: '600', fontVariantNumeric: 'tabular-nums', color: vm.otpCanResend ? '#8A6508' : '#94A3B8' }}>
+          {vm.otpCanResend ? 'Resend code' : vm.otpClock}
         </span>
       </div>
       {vm.devOtp ? (
