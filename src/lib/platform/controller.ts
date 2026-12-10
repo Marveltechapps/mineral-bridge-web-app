@@ -78,8 +78,9 @@ const PIMG = (p: any) => IMG(productImage(p));
 /** Duration of the brand loader shown when Home opens (v6 design). */
 const HOME_LOAD_MS = 1300;
 export class PlatformController {
-  /** Signed-out, empty state plus the web UI prefs. Orders, cart, catalogue etc. only ever come from the /v2 API. */
-  state: AnyObj = { ...freshState(), ready: false, booting: true, navMin: false, listView: 'cards', webRail: false };
+  /** Signed-out, empty state plus the web UI prefs. Orders, cart, catalogue etc. only ever come from the /v2 API.
+   *  The app opens on the public Home page; sign-out still returns to Welcome. */
+  state: AnyObj = { ...freshState(), screen: 'home', ready: false, booting: true, navMin: false, listView: 'cards', webRail: false };
   readonly remote: Remote = new Remote(this as unknown as RemoteHost);
   private version = 0;
   private listeners = new Set<() => void>();

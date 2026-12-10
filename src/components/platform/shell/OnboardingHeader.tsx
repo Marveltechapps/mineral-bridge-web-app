@@ -27,7 +27,7 @@ export function OnboardingHeader({ vm }: { vm: ViewModel }) {
           </div>
         </div>
       ) : null}
-      <div style={{ height: '16px' }} />
+      <div className="onbGap" style={{ height: '16px' }} />
     </>
   );
 }

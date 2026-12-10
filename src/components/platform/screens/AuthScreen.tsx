@@ -6,7 +6,7 @@ import { Val } from '../ui/Val';
 export function AuthScreen({ vm }: { vm: ViewModel }) {
   return (
     <div style={{ padding: '0' }}>
-      <div style={{ position: 'relative', height: '196px', borderRadius: '28px', overflow: 'hidden', background: '#1F2A44', animation: 'rise .5s cubic-bezier(.2,.8,.2,1) both' }}>
+      <div className="authHero" style={{ position: 'relative', height: '196px', borderRadius: '28px', overflow: 'hidden', background: '#1F2A44', animation: 'rise .5s cubic-bezier(.2,.8,.2,1) both' }}>
         <div style={{ position: 'absolute', inset: '0', backgroundImage: 'url("/assets/m4/hero-grain.png")', backgroundSize: 'cover', backgroundPosition: 'center', opacity: '.42' }} />
         <div style={{ position: 'absolute', width: '220px', height: '220px', borderRadius: '110px', left: '-60px', top: '-80px', background: 'radial-gradient(circle, rgba(242,201,76,.55), rgba(242,201,76,0) 70%)', animation: 'drift1 9s ease-in-out infinite' }} />
         <div style={{ position: 'absolute', width: '180px', height: '180px', borderRadius: '90px', right: '-50px', bottom: '-70px', background: 'radial-gradient(circle, rgba(248,250,252,.22), rgba(248,250,252,0) 70%)', animation: 'drift2 11s ease-in-out infinite' }} />
@@ -17,7 +17,7 @@ export function AuthScreen({ vm }: { vm: ViewModel }) {
           <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#F2C94C' }}>
             {vm.authKicker}
           </div>
-          <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '800', letterSpacing: '-.5px', fontSize: '25.4px', lineHeight: '1.05', marginTop: '6px' }}>
+          <div className="authTitle" style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '800', letterSpacing: '-.5px', fontSize: '25.4px', lineHeight: '1.05', marginTop: '6px' }}>
             {vm.authTitle}
           </div>
         </div>
@@ -31,15 +31,15 @@ export function AuthScreen({ vm }: { vm: ViewModel }) {
             </div>
           ))}
         </div>
-        <div style={{ fontSize: '13.5px', color: '#5B6B82', margin: '14px 2px 0', lineHeight: '1.5' }}>
+        <div className="authSub" style={{ fontSize: '13.5px', color: '#5B6B82', margin: '14px 2px 0', lineHeight: '1.5' }}>
           {vm.authSub}
         </div>
-        <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '16px 2px 8px' }}>
+        <div className="authLbl" style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '16px 2px 8px' }}>
           SEND CODE BY
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '8px' }}>
           {list(vm.authMethods).map((t, index) => (
-            <div key={index} className="mb-press-2" onClick={t?.tap} role="tab" style={{ cursor: 'pointer', position: 'relative', overflow: 'hidden', height: '58px', borderRadius: '16px', display: 'flex', alignItems: 'center', gap: '10px', padding: '0 13px', transition: 'all .3s cubic-bezier(.2,.8,.2,1)', background: str(t?.cardBg), border: `1.5px solid ${t?.border ?? ''}`, boxShadow: str(t?.sh) }}>
+            <div key={index} className="mb-press-2 authMethod" onClick={t?.tap} role="tab" style={{ cursor: 'pointer', position: 'relative', overflow: 'hidden', height: '58px', borderRadius: '16px', display: 'flex', alignItems: 'center', gap: '10px', padding: '0 13px', transition: 'all .3s cubic-bezier(.2,.8,.2,1)', background: str(t?.cardBg), border: `1.5px solid ${t?.border ?? ''}`, boxShadow: str(t?.sh) }}>
               <span style={{ width: '32px', height: '32px', flex: 'none', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background .3s', background: str(t?.iconBg) }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={t?.iconFg} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d={t?.icon} />
@@ -56,13 +56,13 @@ export function AuthScreen({ vm }: { vm: ViewModel }) {
         </div>
         {vm.isSignup ? (
           <div style={{ animation: 'rise .35s ease-out both' }}>
-            <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '16px 2px 8px' }}>
+            <label className="authLbl" style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '16px 2px 8px' }}>
               FULL NAME
             </label>
             <input className="authIn" aria-label="Full name" value={vm.authName ?? ''} onChange={vm.setAuthName} placeholder="Adaeze Okafor" style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', transition: 'border-color .2s, box-shadow .2s' }} />
           </div>
         ) : null}
-        <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '16px 2px 8px' }}>
+        <label className="authLbl" style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '16px 2px 8px' }}>
           {vm.authLabel}
         </label>
         <div style={{ position: 'relative' }}>
@@ -94,7 +94,7 @@ export function AuthScreen({ vm }: { vm: ViewModel }) {
             {vm.authErr}
           </div>
         ) : null}
-        <div onClick={vm.toggleKeep} role="switch" style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '16px', padding: '0 2px' }}>
+        <div className="authKeep" onClick={vm.toggleKeep} role="switch" style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '16px', padding: '0 2px' }}>
           <span style={{ fontSize: '14px' }}>
             Keep me signed in
           </span>
@@ -103,13 +103,13 @@ export function AuthScreen({ vm }: { vm: ViewModel }) {
           </span>
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '16px', fontSize: '12px', color: '#5B6B82', animation: 'rise .5s ease-out .2s both' }}>
+      <div className="authNote" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginTop: '16px', fontSize: '12px', color: '#5B6B82', animation: 'rise .5s ease-out .2s both' }}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#17704C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4" />
         </svg>
         Codes expire in 10 minutes · we never share your contact
       </div>
-      <div onClick={vm.switchMode} style={{ cursor: 'pointer', textAlign: 'center', marginTop: '12px', fontSize: '13.5px', color: '#5B6B82' }}>
+      <div className="authSwitch" onClick={vm.switchMode} style={{ cursor: 'pointer', textAlign: 'center', marginTop: '12px', fontSize: '13.5px', color: '#5B6B82' }}>
         {vm.switchText}{' '}
         <b style={{ color: '#8A6508' }}>
           {vm.switchLink}

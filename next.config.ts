@@ -15,11 +15,11 @@ const nextConfig: NextConfig = {
     agentUpgrade: 'security',
   },
   async redirects() {
-    // BUG-007: never expose the starter scaffold; platform lives at /app.
+    // The platform (public homepage) is served at `/`; the old /app entry and the removed starter samples point there.
     return [
-      { source: '/', destination: '/app', permanent: false },
-      { source: '/samples', destination: '/app', permanent: false },
-      { source: '/samples/:path*', destination: '/app', permanent: false },
+      { source: '/app', destination: '/', permanent: false },
+      { source: '/samples', destination: '/', permanent: false },
+      { source: '/samples/:path*', destination: '/', permanent: false },
     ];
   },
   async rewrites() {

@@ -4,7 +4,8 @@ const BUYER = 'verified.buyer@example.com';
 
 async function signIn(page: Page, email: string) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sign in' }).first().click();
+  await page.getByRole('button', { name: 'My account' }).first().click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).first().click();
   await page.getByRole('tab', { name: 'Email' }).click();
   await page.getByLabel('EMAIL ADDRESS').fill(email);
   await page.getByRole('button', { name: 'Send verification code' }).first().click();

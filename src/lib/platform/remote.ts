@@ -197,7 +197,7 @@ export class Remote {
     this.stopRealtime();
   }
 
-  /** Cold start: restore the stored session. With no session the app stays on Welcome. */
+  /** Cold start: restore the stored session. With no session the app stays on the public Home page. */
   async bootstrap(attempt = 0): Promise<void> {
     this.s.setState({ booting: true });
     try {

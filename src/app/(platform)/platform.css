@@ -73,6 +73,10 @@ h1,h2,h3,p{margin:0;}
 @media(max-width:700px){.homeShell{grid-template-columns:1fr;}.hide-xs{display:none !important;}}
 @media(max-width:860px){.acct{grid-template-columns:1fr;}.acctNav{position:static !important;}.onbCard{grid-template-columns:1fr;}.onbBrand{display:none !important;}.hide-sm{display:none !important;}.show-sm{display:flex !important;}.g3{grid-template-columns:1fr;}.footGrid{grid-template-columns:1fr 1fr !important;}.trustGrid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}}
 @media(max-width:560px){.wrap{padding:0 15px;}.g2{grid-template-columns:1fr;}.pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.onbPage{padding:12px;}.onbCol{padding:24px 18px;}.footGrid{grid-template-columns:1fr !important;}.trustGrid{grid-template-columns:1fr !important;}}
+/* Short viewports: tighten the onboarding card so sign-in fits on one screen without scrolling. */
+@media(max-height:900px){.authHero{height:150px !important}}
+@media(max-height:800px){.onbPage{padding-top:12px;padding-bottom:12px;}.onbCol{padding-top:20px;padding-bottom:20px;}.onbBrand{min-height:0;padding:32px 36px;}.authHero{height:112px !important}.onbActs{margin-top:14px !important}}
+@media(max-height:680px){.onbPage{padding-top:8px;padding-bottom:8px;}.onbCol{padding-top:14px;padding-bottom:14px;}.authHero{height:92px !important}.authTitle{font-size:21px !important}.onbGap{height:8px !important}.authLbl{margin:12px 2px 6px !important}.authSub{margin-top:10px !important}.authMethod{height:50px !important}.authKeep{margin-top:12px !important}.authNote{margin-top:10px !important}.authSwitch{margin-top:8px !important}.onbBtn{height:48px !important}.onbBtn2{height:44px !important}}
 
 /* style-active / style-hover states from the design markup */
 .mb-press-1:active{transform:scale(.98) !important}
