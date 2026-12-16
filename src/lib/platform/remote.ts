@@ -725,6 +725,48 @@ export class Remote {
 
   private metaPatch(ref: string, p: Partial<OrderMeta>) { this.s.setState(x => ({ om: { ...x.om, [ref]: { ...(x.om[ref] || {}), ...p } } })); }
 
+  private fileUrlCache = new Map<string, { url: string; exp: number }>();
+  private fileUrlInflight = new Set<string>();
+
+  private cachedFileUrl(fileId: string): string | null {
+    const hit = this.fileUrlCache.get(fileId);
+    if (!hit) return null;
+    if (hit.exp <= Date.now() + 30_000) {
+      this.fileUrlCache.delete(fileId);
+      return null;
+    }
+    return hit.url;
+  }
+
+  private rememberFileUrl(fileId: string, url: string, expiresAt?: string) {
+    const exp = expiresAt ? Date.parse(expiresAt) : Date.now() + 800_000;
+    if (Number.isFinite(exp)) this.fileUrlCache.set(fileId, { url, exp });
+  }
+
+  /** Resolve the first sell photo to a signed API URL (S3 bytes streamed by the backend). */
+  private resolveSellPhoto(merged: Order) {
+    const photoId = merged.sell?.photoFileIds?.[0];
+    if (!photoId || !merged.sell) return;
+    const cached = this.cachedFileUrl(photoId);
+    if (cached) {
+      if (merged.sell.photoUrl !== cached) {
+        merged.sell = { ...merged.sell, photoUrl: cached };
+        this.s.setState(x => ({
+          orders: x.orders.map(o => (o.id === merged.id ? { ...o, sell: o.sell ? { ...o.sell, photoUrl: cached } : o.sell } : o)),
+        }));
+      }
+      return;
+    }
+    if (this.fileUrlInflight.has(photoId)) return;
+    this.fileUrlInflight.add(photoId);
+    void filesSvc.getFileUrl(photoId).then(r => {
+      this.rememberFileUrl(photoId, r.url, r.expiresAt);
+      this.s.setState(x => ({
+        orders: x.orders.map(o => (o.id === merged.id && o.sell?.photoFileIds?.[0] === photoId ? { ...o, sell: { ...o.sell!, photoUrl: r.url } } : o)),
+      }));
+    }).catch(() => {}).finally(() => { this.fileUrlInflight.delete(photoId); });
+  }
+
   /** Map a server order into the UI list (keeps client-only fields such as the local form summary). */
   applyDetail(d: OrderDetail): Order {
     const prev = this.s.order(d.reference), mapped = mapOrderDetail(d);
@@ -736,8 +778,12 @@ export class Remote {
     if (!mapped.hold) merged.hold = '';
     if (prev && prev.disc && prev.disc.qty && mapped.hold === 'discrepancy') merged.disc = prev.disc;
     if (mapped.hold !== 'discrepancy') merged.disc = null;
+    if (prev?.sell?.photoUrl && merged.sell && prev.sell.photoFileIds?.[0] === merged.sell.photoFileIds?.[0]) {
+      merged.sell = { ...merged.sell, photoUrl: prev.sell.photoUrl };
+    }
     this.attachRefunds(merged);
     this.s.setState(x => ({ orders: x.orders.some(o => o.id === merged.id) ? x.orders.map(o => (o.id === merged.id ? merged : o)) : [merged, ...x.orders] }));
+    this.resolveSellPhoto(merged);
     return merged;
   }
 
@@ -751,53 +797,74 @@ export class Remote {
     if (o.refund && o.refund.status === 'refunded' && o.refund.type === 'full') o.refundSettled = true;
   }
 
-  async loadOrders() {
+  private orderLoadFlight: Promise<void> | null = null;
+  private static readonly ORDER_DETAIL_TTL_MS = 45_000;
+
+  async loadOrders(opts: { soft?: boolean } = {}) {
     if (!this.st.user) return;
+    if (this.orderLoadFlight) return this.orderLoadFlight;
     const generation = ++this.orderLoadGen;
     const known = new Set(this.st.orders.map(o => o.id));
-    this.s.setState({ ordersLoading: true });
-    try {
-      const pull = async (state: 'open' | 'done' | 'cancelled'): Promise<OrderCard[]> => {
-        const out: OrderCard[] = [];
-        let cursor: string | undefined;
-        for (let i = 0; i < 4; i++) {
-          const page = await ordersSvc.listOrders({ limit: 30, cursor, state });
-          out.push(...page.items);
-          if (!page.nextCursor) break;
-          cursor = page.nextCursor;
-        }
-        return out;
-      };
-      const [open, done, cancelled] = await Promise.all([pull('open'), pull('done'), pull('cancelled')]);
-      const seen = new Set<string>();
-      const cards = [...open, ...done, ...cancelled]
-        .sort((a, b) => ts(b.updatedAt) - ts(a.updatedAt))
-        .filter(c => (seen.has(c.reference) ? false : (seen.add(c.reference), true)));
-      if (generation !== this.orderLoadGen) return;
-      // Instant skeleton rows (title/status) so the list renders before the details arrive.
-      // Orders opened while this fetch was in flight stay in the list; a finished snapshot drops the rest.
-      this.s.setState(x => {
-        const listed = cards.map(c => {
-          const prev = x.orders.find(o => o.id === c.reference);
-          if (prev) return prev.serverStatus === c.status ? prev : { ...prev, serverStatus: c.status };
-          const at = ts(c.updatedAt), sell = c.kind === 'sell';
-          const o: Order = {
-            id: c.reference, kind: c.kind, serverStatus: c.status, idx: stageIndexOf(c.kind, c.step, c.status), created: at, items: sell ? [] : [{ pid: c.reference, qty: 0, name: c.title }],
-            log: [{ who: MB.WHO.mb, text: c.title, note: '', at }],
-          };
-          if (sell) o.sell = { mineral: '', name: c.title, qty: c.sell?.qty ?? 0, unit: c.sell?.unit || 'kg', grade: c.sell?.grade || '', form: '', details: '', photos: 0, docs: [], ref: 0 };
-          if (c.status === 'cancelled') o.cancelled = { reason: 'Cancelled', note: '', at };
-          if (c.status === 'rejected') o.rejected = 'Rejected';
-          return o;
+    const soft = !!opts.soft;
+    if (!soft) this.s.setState({ ordersLoading: true });
+    this.orderLoadFlight = (async () => {
+      try {
+        const pull = async (state: 'open' | 'done' | 'cancelled'): Promise<OrderCard[]> => {
+          const out: OrderCard[] = [];
+          let cursor: string | undefined;
+          for (let i = 0; i < 4; i++) {
+            const page = await ordersSvc.listOrders({ limit: 30, cursor, state });
+            out.push(...page.items);
+            if (!page.nextCursor) break;
+            cursor = page.nextCursor;
+          }
+          return out;
+        };
+        const [open, done, cancelled] = await Promise.all([pull('open'), pull('done'), pull('cancelled')]);
+        const seen = new Set<string>();
+        const cards = [...open, ...done, ...cancelled]
+          .sort((a, b) => ts(b.updatedAt) - ts(a.updatedAt))
+          .filter(c => (seen.has(c.reference) ? false : (seen.add(c.reference), true)));
+        if (generation !== this.orderLoadGen) return;
+        // Instant skeleton rows (title/status) so the list renders before the details arrive.
+        // Orders opened while this fetch was in flight stay in the list; a finished snapshot drops the rest.
+        this.s.setState(x => {
+          const listed = cards.map(c => {
+            const prev = x.orders.find(o => o.id === c.reference);
+            if (prev) return prev.serverStatus === c.status ? prev : { ...prev, serverStatus: c.status };
+            const at = ts(c.updatedAt), sell = c.kind === 'sell';
+            const o: Order = {
+              id: c.reference, kind: c.kind, serverStatus: c.status, idx: stageIndexOf(c.kind, c.step, c.status), created: at, items: sell ? [] : [{ pid: c.reference, qty: 0, name: c.title }],
+              log: [{ who: MB.WHO.mb, text: c.title, note: '', at }],
+            };
+            if (sell) o.sell = { mineral: '', name: c.title, qty: c.sell?.qty ?? 0, unit: c.sell?.unit || 'kg', grade: c.sell?.grade || '', form: '', details: '', photos: 0, docs: [], ref: 0 };
+            if (c.status === 'cancelled') o.cancelled = { reason: 'Cancelled', note: '', at };
+            if (c.status === 'rejected') o.rejected = 'Rejected';
+            return o;
+          });
+          const ids = new Set(cards.map(c => c.reference));
+          const extras = x.orders.filter(o => !ids.has(o.id) && !known.has(o.id));
+          return { orders: [...extras, ...listed] };
         });
-        const ids = new Set(cards.map(c => c.reference));
-        const extras = x.orders.filter(o => !ids.has(o.id) && !known.has(o.id));
-        return { orders: [...extras, ...listed] };
-      });
-      if (generation !== this.orderLoadGen) return;
-      const refs = cards.map(c => c.reference);
-      for (let i = 0; i < refs.length; i += 4) await Promise.all(refs.slice(i, i + 4).map(r => this.loadOrder(r, true)));
-    } catch (e) { this.fail(e, { quiet: true }); } finally { if (generation === this.orderLoadGen) this.s.setState({ ordersLoading: false }); }
+        if (generation !== this.orderLoadGen) return;
+        const statusByRef = new Map(cards.map(c => [c.reference, c.status]));
+        const now = Date.now();
+        const refs = cards.map(c => c.reference).filter(ref => {
+          const prev = this.s.order(ref);
+          const meta = this.st.om[ref];
+          if (!prev?.sid) return true;
+          if (prev.serverStatus !== statusByRef.get(ref)) return true;
+          if (this.st.oid === ref) return true;
+          if (meta?.loadedAt && now - meta.loadedAt < Remote.ORDER_DETAIL_TTL_MS) return false;
+          return !soft;
+        });
+        for (let i = 0; i < refs.length; i += 4) await Promise.all(refs.slice(i, i + 4).map(r => this.loadOrder(r, true)));
+      } catch (e) { this.fail(e, { quiet: true }); } finally {
+        this.orderLoadFlight = null;
+        if (generation === this.orderLoadGen && !soft) this.s.setState({ ordersLoading: false });
+      }
+    })();
+    return this.orderLoadFlight;
   }
 
   /** Fetch one order (+ documents / shipment) and merge it. */
@@ -1119,9 +1186,9 @@ export class Remote {
   private orderLoadGen = 0;
   /** Refresh sell requests and the open order without a manual reload (BUG-015). */
   pollOrders() {
-    if (!this.st.user || Date.now() - this.lastOrderPoll < 8000) return;
+    if (!this.st.user || Date.now() - this.lastOrderPoll < 25_000) return;
     this.lastOrderPoll = Date.now();
-    this.bg(this.loadOrders());
+    this.bg(this.loadOrders({ soft: true }));
     if (this.st.screen === 'order' && this.st.oid) this.bg(this.loadOrder(this.st.oid, true));
   }
 
@@ -1190,18 +1257,29 @@ export class Remote {
     await this.run('upload:' + bucket, async () => {
       const added: UploadRef[] = [];
       for (const f of files) {
-        if (f.size > 10 * 1048576) { this.s.flash('A file is larger than 10 MB and was skipped'); continue; }
-        // BUG-011: some pickers leave type empty; infer image from purpose/extension.
-        const looksImg =
-          /^image\//.test(f.type) ||
-          (!f.type && /\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name || '')) ||
-          ((purpose === 'sell_photo' || purpose === 'delivery_photo') && f.type !== 'application/pdf');
-        if (!looksImg && f.type !== 'application/pdf') { this.s.flash('Only images and PDF files can be uploaded'); continue; }
-        const body = looksImg ? await compressImage(f, 1800, 0.82) : f;
-        const up = await filesSvc.uploadFile(body, purpose, { fileName: f.name });
-        // Always keep a blob preview URL for images so the sell-form thumbnails update immediately.
-        const previewUri = looksImg ? URL.createObjectURL(body) : '';
-        added.push({ fileId: up.fileId, name: f.name || up.name, uri: previewUri, type: body.type || up.contentType || (looksImg ? 'image/jpeg' : f.type), label });
+        try {
+          if (f.size > 10 * 1048576) { this.s.flash('A file is larger than 10 MB and was skipped'); continue; }
+          // BUG-011: some pickers leave type empty; infer image from purpose/extension.
+          const looksImg =
+            /^image\//.test(f.type) ||
+            (!f.type && /\.(jpe?g|png|webp|heic|heif|gif|jfif)$/i.test(f.name || '')) ||
+            ((purpose === 'sell_photo' || purpose === 'delivery_photo') && f.type !== 'application/pdf');
+          if (!looksImg && f.type !== 'application/pdf') { this.s.flash('Only images and PDF files can be uploaded'); continue; }
+          let body = looksImg ? await compressImage(f, 1800, 0.82) : f;
+          // Server only accepts jpeg/png/webp/pdf. Force a typed JPEG when the picker omitted MIME.
+          if (looksImg && (!body.type || body.type === 'application/octet-stream' || /heic|heif/i.test(body.type))) {
+            body = new File([body], (f.name || 'photo').replace(/\.\w+$/i, '') + '.jpg', { type: 'image/jpeg' });
+          }
+          const fileName = looksImg && (!/\.(jpe?g|png|webp)$/i.test(f.name || '') || /heic|heif/i.test(f.name || ''))
+            ? (f.name || 'photo').replace(/\.\w+$/i, '') + '.jpg'
+            : (f.name || body.name);
+          const up = await filesSvc.uploadFile(body, purpose, { fileName });
+          // Always keep a blob preview URL for images so the sell-form thumbnails update immediately.
+          const previewUri = looksImg ? URL.createObjectURL(body) : '';
+          added.push({ fileId: up.fileId, name: fileName || up.name, uri: previewUri, type: body.type || up.contentType || (looksImg ? 'image/jpeg' : f.type), label });
+        } catch (e) {
+          this.s.flash(apiMessage(e) || ('Could not upload ' + (f.name || 'this file')));
+        }
       }
       if (added.length) this.s.setState(x => ({ uploads: { ...x.uploads, [bucket]: [...x.uploads[bucket], ...added] } }));
       this.syncCounters();

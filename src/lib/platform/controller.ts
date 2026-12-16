@@ -8,6 +8,7 @@ import { Remote, IS_DEV, fmtBytes, contactIdentifier } from './remote';
 import type { RemoteHost } from './remote';
 import { sellerPayoutErrors } from './sellerPayout';
 import { EMPTY_USER, emptyDraft, emptyRefund, fresh as freshState } from './state';
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_TEL_HREF } from './supportContact';
 import { statusTone, topicLabel } from './supportVals';
 import type { OtpChannel, ProductDocumentType } from '../../api/types';
 
@@ -22,7 +23,7 @@ const EMPTY_PRODUCT: AnyObj = { id: '', mineral: '', name: '', form: '', avail: 
 const EMPTY_CAT: AnyObj = { id: '', name: '', img: 'cat-precious', minerals: [] };
 const PRODUCT_DOC: Record<string, ProductDocumentType> = { lotReport: 'lot_test_report', lotCoa: 'certificate_of_analysis', lotOrigin: 'origin_declaration' };
 const ACTION: AnyObj = { quote: 'Review quotation', contract: 'Review and sign e-contract', payInsp: 'Submit payment details', sellConfirm: 'Submit seller confirmation form', report: 'Review inspection reports', pay: 'Make payment', receipt: 'Confirm receipt', priceVar: 'Review price update' };
-const HOLD: AnyObj = { refund: 'Refund requested · order paused while Mineral Bridge reviews it', quoteDeclined: 'Quotation declined · waiting for a revised quotation', clarify: 'Clarification requested · waiting on Mineral Bridge', discrepancy: 'Discrepancy raised · order kept open', changes: 'Changes requested · please update your details' };
+const HOLD: AnyObj = { refund: 'Refund requested · order paused while Mineral Bridge reviews it', quoteDeclined: 'Quotation declined · waiting for a revised quotation', quoteExpired: 'Quotation expired · waiting for a revised quotation', clarify: 'Clarification requested · waiting on Mineral Bridge', discrepancy: 'Discrepancy raised · order kept open', changes: 'Changes requested · please update your details' };
 const UF: AnyObj = { g: 1, kg: 1000, t: 1e6 };
 const RF_DEST = (m?: any) => [['original', 'Original payment method', m + ' · back to the account or wallet you paid from', 'M1 4h22v16H1zM1 10h22'], ['bank', 'Bank account', 'NEFT, RTGS or SWIFT transfer to any bank account', 'M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-7 10 7z'], ['upi', 'UPI', 'Instant transfer to a UPI ID (India)', 'M13 2L3 14h9l-1 8 10-12h-9z'], ['btc', 'Bitcoin wallet', 'On-chain BTC to your wallet address', 'M9 4v16M13 4v3M13 17v3M7 7h7a3 3 0 0 1 0 6H7M7 13h8a3 3 0 0 1 0 6H7']];
 const RF_FIELDS: AnyObj = { bank: [['holder', 'ACCOUNT HOLDER NAME', 'As shown on the bank account'], ['bank', 'BANK NAME', 'e.g. HDFC Bank, Zenith Bank'], ['account', 'ACCOUNT NUMBER', '', 'numeric'], ['account2', 'CONFIRM ACCOUNT NUMBER', '', 'numeric'], ['code', 'IFSC / SWIFT / SORT CODE', 'e.g. HDFC0001234 or ZEIBNGLA'], ['country', 'BANK COUNTRY', 'e.g. India']], upi: [['upi', 'UPI ID', 'name@bank'], ['upiName', 'NAME ON UPI', 'As shown in your UPI app']], btc: [['addr', 'WALLET ADDRESS', 'bc1q…'], ['addr2', 'CONFIRM WALLET ADDRESS', 'Paste the address again']] };
@@ -87,6 +88,8 @@ export class PlatformController {
   private _t: any;
   private _tick: any;
   private _hl: any;
+  private _histQuiet = false;
+  private _histBound = false;
   private pending = new Set<Promise<unknown>>();
   private dueSeen = new Map<string, number>();
 
@@ -123,9 +126,9 @@ export class PlatformController {
     const v = this._rv(), s = this.state, scr = s.screen || 'welcome';
     const ONB = ['welcome','auth','otp','regType','regDetails','kyc','kycDoc','kycDone'];
     const FULL = ['home','cats','minerals','lots','detail'];
-    const WIDE = ['orders','refunds','notifs','profile','help','sellCats','auctions'];
+    const WIDE = ['orders','refunds','notifs','profile','help','sellCats','auctions','terms','privacy'];
     const MID = ['order','auction','shipment','chat','doc','receipt','report','quote','contract','auctionWon','sellReview','sellInspect','payout'];
-    const TT: AnyObj = { home:'Home', cats:'Buy minerals', sellCats:'Sell minerals', orders:'My orders', profile:'My profile', notifs:'Notifications', help:'Help & support', refunds:'Refunds', auctions:'Auctions' };
+    const TT: AnyObj = { home:'Home', cats:'Buy minerals', sellCats:'Sell minerals', orders:'My orders', profile:'My profile', notifs:'Notifications', help:'Help & support', refunds:'Refunds', auctions:'Auctions', terms:'Terms & Conditions', privacy:'Privacy Policy' };
     const m = v.m || ({} as AnyObj);
     const onboard = ONB.includes(scr);
     const M = X(), ready = !!(s.ready && MB4);
@@ -143,7 +146,8 @@ export class PlatformController {
     const IM = (n?: any) => IMG(n);
     const BUYSET = ['cats','minerals','lots','detail','cart','checkout','placed'];
     const SELLSET = ['sellCats','sellForm','sellDone'];
-    const navOn: AnyObj = { buy: BUYSET.includes(scr), sell: SELLSET.includes(scr) || sellOrder, orders: scr === 'orders' || (!!o && !sellOrder && !aucOrder && ['order','quote','contract','payInsp','pay','receipt','shipment','refund','cancel','priceVar'].includes(scr)), alerts: scr === 'notifs' };
+    const miningCat = M.CATS.find((c?: any) => /critical|mining/i.test(String(c.id || '') + ' ' + String(c.name || '')));
+    const navOn: AnyObj = { buy: BUYSET.includes(scr), sell: SELLSET.includes(scr) || sellOrder, orders: scr === 'orders' || (!!o && !sellOrder && !aucOrder && ['order','quote','contract','payInsp','pay','receipt','shipment','refund','cancel','priceVar'].includes(scr)), mining: !!miningCat && scr === 'minerals' && s.cat === miningCat.id, alerts: scr === 'notifs' };
     const kycT = !u ? ['SIGN IN', '#EFF6FF', '#1F2A44'] : (({ verified: ['VERIFIED', '#E2F2E9', '#17704C'], pending: ['IN REVIEW', '#FEF7E0', '#6B4E05'], rejected: ['ACTION', '#FDECEA', '#B42318'], none: ['KYC', '#FDECEA', '#B42318'] } as AnyObj)[u.kyc] || ['KYC', '#F1F5F9', '#334155']);
     const title = m.title || TT[scr] || '';
     const crumbs: AnyObj[] = [];
@@ -157,9 +161,11 @@ export class PlatformController {
     }
     const web: AnyObj = {
       goAuctions: () => this.jump('auctions', { atab: 'live' }), goHelp: () => this.jump('help'),
+      goTerms: () => this.jump('terms'), goPrivacy: () => this.jump('privacy'),
       goHome: () => this.jump('home'), goAccount: () => this.jump('profile'),
       goSellOrders: () => { this.setState({ otab: 'sell' }); this.jump('orders'); },
       goTrading: () => u ? this.go('kycStatus') : (v.goSignup && v.goSignup()),
+      helpPhone: SUPPORT_PHONE_DISPLAY, helpPhoneHref: SUPPORT_TEL_HREF,
       onboard, app: !onboard, acct, devTools: DEV_TOOLS,
       pageCls: onboard ? 'onbPage' : 'wrap appPage', cardCls: onboard ? 'onbCard' : acct ? 'acct' : 'plainShell', colCls: onboard ? 'onbCol' : '',
       split, barCta: !onboard && !!m.cta && !split && scr !== 'detail', onbCta: onboard && !!m.cta,
@@ -175,7 +181,11 @@ export class PlatformController {
       country: u ? (u.country || '—') : 'Guest', kycShort: kycT[0], kycBg: kycT[1], kycFg: kycT[2],
       acctLabel: u ? (first(u.name) || 'Account') : 'Sign in',
       onSearch: (e?: any) => { const val = e.target.value; if (['cats', 'sellCats'].includes(this.state.screen)) this.setState({ search: val }); else this.jump('cats', { search: val }); },
-      hnav: [['buy', 'Buy', ICON.buy, () => this.jump('cats')], ['sell', 'Sell', ICON.sell, () => this.jump('sellCats')], ['orders', 'Orders', ICON.orders, () => this.jump('orders')], ['mining', 'Mining', ICON.mining, () => {}], ['alerts', 'Alerts', ICON.bell, () => this.go('notifs')]].map(([id, label, icon, tap]: any) => ({ label, icon, tap, badge: id === 'alerts' ? (v.unread || '') : '', cur: navOn[id] ? 'page' : 'false', fg: navOn[id] ? '#8A6508' : '#1F2A44' })),
+      hnav: [['buy', 'Buy', ICON.buy, () => this.jump('cats')], ['sell', 'Sell', ICON.sell, () => this.jump('sellCats')], ['orders', 'Orders', ICON.orders, () => this.jump('orders')], ['mining', 'Mining', ICON.mining, () => {
+        const cat = (X().CATS || []).find((c?: any) => /critical|mining/i.test(String(c.id || '') + ' ' + String(c.name || '')));
+        if (cat) { this.jump('minerals', { cat: cat.id, search: '' }); this.flash('Critical & mining minerals'); }
+        else { this.jump('cats'); this.flash('Browse mineral categories'); }
+      }], ['alerts', 'Alerts', ICON.bell, () => this.go('notifs')]].map(([id, label, icon, tap]: any) => ({ label, icon, tap, badge: id === 'alerts' ? (v.unread || '') : '', cur: navOn[id] ? 'page' : 'false', fg: navOn[id] ? '#8A6508' : '#1F2A44' })),
       perks: [[ICON.shield, 'Inspected, tested lots', 'Every lot lists its lab, certificate and origin'], [ICON.pen, 'Quotation, e-contract & escrow', 'Agree the price, sign online, pay securely'], [ICON.truck, 'Insured, tracked delivery', 'Sealed transport with live updates']].map(([icon, t, sub]: any) => ({ icon, title: t, sub })),
       footCats: [], promise: ['Third-party tested lots', 'Signed e-contracts', 'Escrow-protected payments', 'Insured, sealed transport', 'KYC-verified traders'].map((label?: any) => ({ label })),
       lotTotal: '', mnav: [], actBar: null, photoCredits: [], collage: [], catTree: []
@@ -407,6 +417,38 @@ export class PlatformController {
     return { h: (m.step || 'MINERAL BRIDGE'), title: m.title || '', rows: [] };
   }
 
+  /** Keep SPA screens in the browser history so native Back/Forward restore the previous page. */
+  private syncHistory(mode: 'push' | 'replace', screen: string) {
+    if (typeof window === 'undefined' || this._histQuiet) return;
+    try {
+      const state = { mb: true, screen, stack: [...(this.state.stack || [])], oid: this.state.oid || '', mineral: this.state.mineral || '', cat: this.state.cat || '' };
+      const hash = '#/' + encodeURIComponent(screen);
+      if (mode === 'replace') window.history.replaceState(state, '', hash);
+      else window.history.pushState(state, '', hash);
+    } catch { /* ignore */ }
+  }
+  private onPopState = (ev: PopStateEvent) => {
+    const st = ev.state as { mb?: boolean; screen?: string; stack?: string[]; oid?: string; mineral?: string; cat?: string } | null;
+    this._histQuiet = true;
+    try {
+      if (st && st.mb && st.screen) {
+        this.setState({
+          screen: st.screen,
+          stack: Array.isArray(st.stack) ? st.stack : [],
+          ...(st.oid ? { oid: st.oid } : {}),
+          ...(st.mineral ? { mineral: st.mineral } : {}),
+          ...(st.cat ? { cat: st.cat } : {}),
+        });
+        this.top();
+      } else if (this.state.user) {
+        this.setState({ screen: 'home', stack: [] });
+        this.top();
+      }
+    } finally {
+      this._histQuiet = false;
+    }
+  };
+
   /** Restores UI preferences only (never user/orders/cart/catalogue), boots the live session and starts the 1 s clock. */
   start(): any {
     if (this._tick) return;
@@ -414,6 +456,11 @@ export class PlatformController {
     try { navMin = !!localStorage.getItem('mb5-navmin'); listView = localStorage.getItem('mb5-listview') || 'cards'; } catch {}
     this.remote.start();
     this.setState({ ready: true, navMin, listView });
+    if (typeof window !== 'undefined' && !this._histBound) {
+      this._histBound = true;
+      window.addEventListener('popstate', this.onPopState);
+      this.syncHistory('replace', this.state.screen || 'home');
+    }
     this._tick = setInterval(() => {
       const st = this.state; if (!st.ready) return;
       if (st.screen === 'pay' && st.pmethod === 'Bitcoin') return this.setState({ tick: Date.now() });
@@ -431,22 +478,44 @@ export class PlatformController {
       this.setState({ tick: Date.now() });
     }, 1000);
   }
-  stop(): any { clearInterval(this._tick); this._tick = undefined; clearTimeout(this._t); clearTimeout(this._hl); this.remote.stop(); }
+  stop(): any {
+    clearInterval(this._tick); this._tick = undefined; clearTimeout(this._t); clearTimeout(this._hl); this.remote.stop();
+    if (typeof window !== 'undefined' && this._histBound) {
+      window.removeEventListener('popstate', this.onPopState);
+      this._histBound = false;
+    }
+  }
   flash(t?: any): any { clearTimeout(this._t); this.setState({ toast: t }); this._t = setTimeout(() => this.setState({ toast: '' }), 2400); }
-  go(s?: any, extra?: any): any { this.setState((x?: any) => Object.assign({ stack: [...x.stack, x.screen], screen: s }, extra || ({} as AnyObj))); this.top(); }
+  go(s?: any, extra?: any): any {
+    this.setState((x?: any) => Object.assign({ stack: [...x.stack, x.screen], screen: s }, extra || ({} as AnyObj)));
+    this.syncHistory('push', s);
+    this.top();
+  }
   resume(ret?: any): any {
     if (!ret) return this.jump('home', { returnTo: '' });
     const u = this.state.user; if (ret === 'checkout' && (!u || u.kyc !== 'verified')) ret = 'cart';
     const ST: AnyObj = { checkout: ['home', 'cart'], sellForm: ['home', 'sellCats'], cart: ['home'] };
-    this.setState({ stack: ST[ret] || ['home'], screen: ret, returnTo: '' }); this.top();
+    this.setState({ stack: ST[ret] || ['home'], screen: ret, returnTo: '' });
+    this.syncHistory('push', ret);
+    this.top();
     if (ret === 'checkout') setTimeout(() => this.prefillShip(), 0);
   }
   jump(s?: any, extra?: any): any {
     const u = this.state.user;
     if (s === 'editProfile' && u) extra = Object.assign({ edit: { name: u.name, business: u.business, email: u.email || '', phone: u.phone || '', country: u.country || '' }, editErr: {} }, extra || ({} as AnyObj));
-    this.setState(Object.assign({ stack: [], screen: s }, extra || ({} as AnyObj))); this.top();
+    this.setState(Object.assign({ stack: [], screen: s }, extra || ({} as AnyObj)));
+    this.syncHistory('push', s);
+    this.top();
   }
-  back(): any { this.setState((x?: any) => { const st = [...x.stack]; const p = st.pop(); return p ? { stack: st, screen: p } : { screen: x.user ? 'home' : 'welcome' }; }); this.top(); }
+  back(): any {
+    if (typeof window !== 'undefined' && window.history.state && (window.history.state as AnyObj).mb && window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+    this.setState((x?: any) => { const st = [...x.stack]; const p = st.pop(); return p ? { stack: st, screen: p } : { screen: x.user ? 'home' : 'welcome' }; });
+    this.syncHistory('replace', this.state.screen || 'home');
+    this.top();
+  }
   top(): any { setTimeout(() => { const el = document.querySelector('.sc'); if (el) el.scrollTop = 0; }, 0); }
   order(id?: any): any { return this.state.orders.find((o?: any) => o.id === (id || this.state.oid)); }
   patchOrder(id?: any, fn?: any): any { this.setState((x?: any) => ({ orders: x.orders.map((o?: any) => o.id === id ? fn(Object.assign({}, o)) : o) })); }
@@ -479,7 +548,7 @@ export class PlatformController {
       this.notify(o, TXT[0], TXT[1]); return;
     }
     if (o.hold && o.hold !== 'changes') {
-      const R = ({ quoteDeclined: ['Revised quotation issued', 'Revised total ' + M.money(o.quote.total * 0.985), { quote: Object.assign({}, o.quote, { total: Math.round(o.quote.total * 0.985), issued: now, rev: (o.quote.rev || 1) + 1 }) }], clarify: ['Clarification provided', 'SGS confirmed the sampling method and re-issued the certificate.', {}], discrepancy: ['Discrepancy resolved', 'Mineral Bridge checked the delivery and shipped the missing quantity. Confirm receipt again when it arrives.', {}] } as AnyObj)[o.hold];
+      const R = ({ quoteDeclined: ['Revised quotation issued', 'Revised total ' + M.money(o.quote.total * 0.985), { quote: Object.assign({}, o.quote, { total: Math.round(o.quote.total * 0.985), issued: now, rev: (o.quote.rev || 1) + 1 }) }], quoteExpired: ['Revised quotation issued', 'Revised total ' + M.money(o.quote.total * 0.985), { quote: Object.assign({}, o.quote, { total: Math.round(o.quote.total * 0.985), issued: now, rev: (o.quote.rev || 1) + 1, valid: now + 7 * 864e5 }) }], clarify: ['Clarification provided', 'SGS confirmed the sampling method and re-issued the certificate.', {}], discrepancy: ['Discrepancy resolved', 'Mineral Bridge checked the delivery and shipped the missing quantity. Confirm receipt again when it arrives.', {}] } as AnyObj)[o.hold];
       this.patchOrder(o.id, (c?: any) => this.log(c, M.WHO.mb, R[0], R[1], Object.assign({ hold: '' }, R[2])));
       this.notify(o, R[0], R[1]); return;
     }
@@ -502,13 +571,14 @@ export class PlatformController {
     const needVar = !!pendingVariation(o) && !rej && !done;
     const nextScreen = next ? next.screen : '';
     // A declined quotation must not hide a later payment retry (BUG-010).
-    const holdBlocks = !!o.hold && o.hold !== 'changes' && !(o.hold === 'quoteDeclined' && nextScreen && nextScreen !== 'quote');
+    const holdBlocks = !!o.hold && o.hold !== 'changes' && !((o.hold === 'quoteDeclined' || o.hold === 'quoteExpired') && nextScreen && nextScreen !== 'quote');
     const you = needVar || (!!next && next.actor === 'you' && !rej && !holdBlocks);
     const holdText = o.hold ? (o.holdNote ? (HOLD[o.hold] || 'On hold').split(' · ')[0] + ' · ' + o.holdNote : HOLD[o.hold] || 'On hold') : '';
     const status = rej ? (cx ? 'Cancelled' : 'Rejected') : refunded ? 'Refunded' : done ? 'Completed' : needVar ? 'Action needed' : o.hold ? (HOLD[o.hold] || 'On hold').split(' · ')[0] : you ? 'Action needed' : 'Waiting on ' + ACTOR[next.actor];
     const tone = cx ? ['#F1F5F9', '#334155'] : rej ? ['#FDECEA', '#B42318'] : refunded ? ['#EDE9F7', '#4B3B8F'] : done ? ['#E2F2E9', '#17704C'] : you || o.hold ? ['#FEF7E0', '#8A5A06'] : ['#F1F5F9', '#334155'];
     const value = o.quote ? (o.quote.est ? 'From ' : '') + M.money(o.quote.total) : 'By quotation';
     const p0 = o.kind === 'sell' && o.sell ? M.PRODUCTS.find((p?: any) => p.mineral === o.sell.mineral) : M.product((o.items[0] || ({} as AnyObj)).pid);
+    const sellPhoto = o.kind === 'sell' && o.sell && o.sell.photoUrl ? IMG(o.sell.photoUrl) : '';
     const lastAt = o.log.length ? o.log[o.log.length - 1].at : o.created;
     return {
       id: o.id, kind: o.kind, title: M.titleOf(o), status, pillBg: tone[0], pillFg: tone[1],
@@ -519,7 +589,7 @@ export class PlatformController {
       canReject: DEV_TOOLS && !rej && !!next && next.key === 'accepted', canDeclineRefund: DEV_TOOLS && o.hold === 'refund' && ['requested', 'review'].includes((o.refund || ({} as AnyObj)).status), canChanges: DEV_TOOLS && !rej && !!next && next.key === 'formOk' && !o.hold,
       pct: Math.round((o.idx + 1) / st.length * 100) + '%', step: 'STAGE ' + (o.idx + 1) + ' OF ' + st.length, value,
       qtyLine: o.kind === 'sell' && o.sell ? o.sell.qty + ' ' + o.sell.unit + (o.sell.grade ? ' · ' + o.sell.grade : '') : o.items.filter((it?: any) => it.qty > 0).map((it?: any) => it.qty + ' ' + M.unitOfItem(it)).join(' + '),
-      img: p0 ? PIMG(p0) : IMG('cat-precious'),
+      img: sellPhoto || (p0 ? PIMG(p0) : IMG('cat-precious')),
       updated: M.fmt(lastAt), done, rej
     };
   }
@@ -565,6 +635,8 @@ export class PlatformController {
       notifs: { tabs: '', header: 1, canBack: 1, title: 'Notifications' }, prefs: { header: 1, canBack: 1, title: 'Notification channels' },
       contactOtp: { header: 1, canBack: 1, title: s.contact && s.contact.field === 'email' ? 'Verify new email' : 'Verify new number', cta: s.contactBusy ? 'Verifying…' : 'Verify and save' },
       help: { header: 1, canBack: 1, title: 'Help & support' },
+      terms: { header: 1, canBack: 1, title: 'Terms & Conditions' },
+      privacy: { header: 1, canBack: 1, title: 'Privacy Policy' },
       support: { header: 1, canBack: 1, title: 'Support messages', cta: 'New message' },
       supportThread: { header: 1, canBack: 1, title: s.supRef ? s.supRef : 'New message' },
       auctions: { header: 1, canBack: 1, title: 'Auctions' },
@@ -972,13 +1044,13 @@ export class PlatformController {
       shipDocs: ((o.ship || ({} as AnyObj)).docs || []).map((n?: any) => ({ n, f: o.ship.id + ' · ' + o.ship.partner, tap: () => this.flash('Transport documents are listed under Documents on the order page'), dl: () => this.flash('Transport documents are listed under Documents on the order page') })), hasShipDocs: !!((o.ship || ({} as AnyObj)).docs || []).length,
       shipEvents: [...((o.ship || ({} as AnyObj)).events || [])].reverse().map(([t, at]: any, i?: any, a?: any) => ({ t, at: M.fmt(at), dot: i === 0 ? '#F2C94C' : '#1F2A44', line: i === a.length - 1 ? 'transparent' : '#E2E8F0' })),
       hasInsp: !!o.insp, inspLine: o.insp ? o.insp.when + ' · ' + ((o.form || ({} as AnyObj)).address || '') : '',
-      odocs: DK.map(([t, n, f, ref]: any) => ({ n, f, tap: () => this.openDoc({ t, oid: o.id, ref }), dl: () => this.downloadDoc({ t, oid: o.id, ref }) })), hasDocs: DK.length > 0,
+      odocs: DK.map(([spec, n, f]: any) => ({ n, f, tap: () => this.openDoc(spec), dl: () => this.downloadDoc(spec) })), hasDocs: DK.length > 0,
       goAction: () => { if (ov.actionScreen === 'quote' && !o.quote) return; this.prefillForms(o); this.go(ov.actionScreen); }, goChat: () => this.go('chat'),
       runDemo: () => this.demo(''), demoReject: () => this.demo('reject'), demoChanges: () => this.demo('changes'),
       contact,
       rejAltLabel: o.kind === 'sell' ? 'Sell another mineral' : 'Find a similar lot', rejAltTap: () => { if (o.kind === 'sell') return this.jump('sellCats'); const m = (M.PRODUCTS.find((p?: any) => p.id === (o.items[0] || ({} as AnyObj)).pid) || ({} as AnyObj)).mineral || 'gold'; this.jump('lots', { mineral: m, fform: 'All', labOnly: false, search: '' }); },
       findSimilar: () => { const m = o.kind === 'buy' ? (M.PRODUCTS.find((p?: any) => p.id === (o.items[0] || ({} as AnyObj)).pid) || ({} as AnyObj)).mineral : 'gold'; this.jump('lots', { mineral: m, fform: 'All', labOnly: false, search: '' }); },
-      q: o.quote ? { no: o.quote.no + (o.quote.rev ? ' · revision ' + o.quote.rev : ''), total: M.money(o.quote.total), valid: M.fmt(o.quote.valid), issued: M.fmt(o.quote.issued) } : { no: '', total: '', valid: '', issued: '' },
+      q: o.quote ? { no: o.quote.no + (o.quote.rev ? ' · revision ' + o.quote.rev : ''), total: M.money(o.quote.total), valid: M.fmt(o.quote.valid), issued: M.fmt(o.quote.issued), expired: o.hold === 'quoteExpired' || (o.quote.valid > 0 && o.quote.valid <= Date.now()) } : { no: '', total: '', valid: '', issued: '', expired: false },
       qLines: o.kind === 'sell' && o.sell ? [{ n: o.sell.name, q: o.sell.qty + ' ' + o.sell.unit, a: amount }] : o.items.map((it?: any) => { const p = M.product(it.pid) || ({} as AnyObj); return { n: it.name || p.name || it.pid, q: it.qty + ' ' + M.unitOfItem(it), a: it.amount != null ? M.money(it.amount) : '' }; }),
             qNote: o.kind === 'sell' ? 'Price for the full quantity, subject to third-party inspection. Payment is released after the inspection is approved.' : 'Includes product, 1.2% verification and escrow fee, and insured transport. Final payment terms are set in the e-contract.',
       partyBuyer: o.kind === 'sell' ? 'Mineral Bridge Ltd' : u.business + ' (' + u.name + ')', partySeller: o.kind === 'sell' ? u.business + ' (' + u.name + ')' : 'Mineral Bridge Ltd',
@@ -1547,7 +1619,7 @@ export class PlatformController {
     const idDocs = kycDocRows(s.kycReq, k.idType, this.bizDocNeeded());
     return {
       startSignup: () => { set({ mode: 'signup' }); this.go('auth'); }, startSignin: () => { set({ mode: 'signin' }); this.go('auth'); },
-      browseGuest: () => this.jump('cats'),
+      browseGuest: () => this.jump('home'),
       authModes: [['signup', 'Sign up'], ['signin', 'Sign in']].map(([id, label]: any) => ({ label, bg: a.mode === id ? '#1F2A44' : 'transparent', fg: a.mode === id ? '#F8FAFC' : '#5B6B82', tap: () => set({ mode: id }) })),
       authMethods: [['whatsapp', 'WhatsApp', 'M3 21l1.6-5A9 9 0 1 1 8 19.4zM9 10c0 2.5 2.5 5 5 5l1.2-1.2 2 1-1 2c-4 0-8-4-8-8l2-1 1 2z'], ['email', 'Email', 'M4 4h16v16H4zM22 6l-10 7L2 6']].map(([id, label, icon]: any) => ({ label, icon, on: a.method === id, cardBg: a.method === id ? '#1F2A44' : '#fff', border: a.method === id ? '#1F2A44' : '#E2E8F0', iconBg: a.method === id ? 'rgba(242,201,76,.18)' : '#F1F5F9', iconFg: a.method === id ? '#F2C94C' : '#1F2A44', fg: a.method === id ? '#F8FAFC' : '#1F2A44', sh: a.method === id ? '0 10px 22px rgba(15,23,42,.22)' : 'none', tap: () => set({ method: id, value: '' }) })),
       modeX: a.mode === 'signin' ? 'translateX(100%)' : 'translateX(0)',

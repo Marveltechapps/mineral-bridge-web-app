@@ -86,33 +86,20 @@ export function AppFooter({ vm }: { vm: ViewModel }) {
           </span>
         ))}
       </div>
-      <div className="wrap" style={{ paddingTop: '14px', paddingBottom: '14px', borderTop: '1px solid #1E293B' }}>
-        <details style={{ fontSize: '12px', color: '#94A3B8' }}>
-          <summary style={{ cursor: 'pointer', fontWeight: '700', color: '#CBD5E1' }}>
-            Mineral photo credits · Wikimedia Commons
-          </summary>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', gap: '6px 18px', marginTop: '10px', lineHeight: '1.45' }}>
-            {list(vm.web?.photoCredits).map((c, index) => (
-              <span key={index}>
-                <b style={{ color: '#E2E8F0' }}>
-                  {c?.m}
-                </b>
-                {" · "}
-                <a href={c?.href} target="_blank" rel="noopener" style={{ color: '#F2C94C' }}>
-                  {c?.by}
-                </a>
-                {" · "}{c?.lic}{" · cropped"}
-              </span>
-            ))}
-          </div>
-        </details>
-      </div>
-      <div className="wrap" style={{ paddingTop: '18px', paddingBottom: '18px', borderTop: '1px solid #1E293B', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '12px', color: '#94A3B8' }}>
+      <div className="wrap" style={{ paddingTop: '18px', paddingBottom: '18px', borderTop: '1px solid #1E293B', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px 16px', fontSize: '12px', color: '#94A3B8', alignItems: 'center' }}>
         <span>
           © 2026 Mineral Bridge Ltd. All rights reserved.
         </span>
-        <span>
-          Inspected lots · E-contracts · Escrow payments · Insured transport
+        <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '10px 16px', alignItems: 'center' }}>
+          <button type="button" className="footLink" onClick={() => vm.web?.goTerms?.()} style={{ color: '#CBD5E1', background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }}>
+            Terms &amp; Conditions
+          </button>
+          <button type="button" className="footLink" onClick={() => vm.web?.goPrivacy?.()} style={{ color: '#CBD5E1', background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' }}>
+            Privacy Policy
+          </button>
+          <span>
+            Inspected lots · E-contracts · Escrow payments · Insured transport
+          </span>
         </span>
       </div>
     </footer>

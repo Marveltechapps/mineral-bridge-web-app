@@ -142,8 +142,8 @@ export function QuotationScreen({ vm }: { vm: ViewModel }) {
         <div style={{ fontSize: '12px', color: '#5B6B82', marginTop: '10px', lineHeight: '1.5' }}>
           {vm.qNote}
         </div>
-        <div style={{ fontSize: '12px', color: '#5B6B82', marginTop: '6px' }}>
-          {"Issued "}{vm.q?.issued}{" · valid until "}{vm.q?.valid}
+        <div style={{ fontSize: '12px', color: vm.q?.expired ? '#B42318' : '#5B6B82', marginTop: '6px' }}>
+          {"Issued "}{vm.q?.issued}{" · valid until "}{vm.q?.valid}{vm.q?.expired ? ' · expired' : ''}
         </div>
       </div>
       <div style={{ fontSize: '13px', color: '#334155', margin: '14px 4px 8px' }}>

@@ -49,6 +49,7 @@ import { ShipmentScreen } from './screens/ShipmentScreen';
 import { SubcategoriesScreen } from './screens/SubcategoriesScreen';
 import { SupportInboxScreen } from './screens/SupportInboxScreen';
 import { SupportThreadScreen } from './screens/SupportThreadScreen';
+import { PrivacyScreen, TermsScreen } from './screens/LegalScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { AccountNav } from './shell/AccountNav';
 import { ActionBar } from './shell/ActionBar';
@@ -130,6 +131,8 @@ export function AppShell({ vm }: { vm: ViewModel }) {
                   {vm.is?.notifs ? <NotificationsScreen vm={vm} /> : null}
                   {vm.is?.prefs ? <NotificationChannelsScreen vm={vm} /> : null}
                   {vm.is?.help ? <HelpScreen vm={vm} /> : null}
+                  {vm.is?.terms ? <TermsScreen vm={vm} /> : null}
+                  {vm.is?.privacy ? <PrivacyScreen vm={vm} /> : null}
                   {vm.is?.support ? <SupportInboxScreen vm={vm} /> : null}
                   {vm.is?.supportThread ? <SupportThreadScreen vm={vm} /> : null}
                 </div>

@@ -126,6 +126,10 @@ export interface SellInfo {
   form: string;
   details: string;
   photos: number;
+  /** Server file ids for seller-uploaded photos (resolved to `photoUrl` for thumbnails). */
+  photoFileIds?: string[];
+  /** Signed API URL for the first sell photo (from S3 via GET /files/:id/url). */
+  photoUrl?: string;
   docs: string[];
   ref: number;
 }

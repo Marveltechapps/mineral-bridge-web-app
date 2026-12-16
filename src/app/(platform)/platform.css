@@ -58,7 +58,7 @@ h1,h2,h3,p{margin:0;}
 .lotCard:hover{box-shadow:0 16px 34px -20px rgba(31,42,68,.55);transform:translateY(-2px);}
 .navBtn:hover{background:#EFF6FF !important;}
 .catLink:hover{background:#FEF7E0 !important;}
-.footLink{color:#CBD5E1;cursor:pointer;background:none;border:none;padding:0;font-size:13px;text-align:left;font-family:inherit;}
+.footLink{color:#CBD5E1;cursor:pointer;background:none;border:none;padding:0;font-size:13px;text-align:left;font-family:inherit;text-decoration:none;display:inline;}
 .footLink:hover{color:#fff;}
 .onbPage{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:26px;background:radial-gradient(1100px 560px at 18% -10%,#E3EAF7,#F8FAFC);}
 .onbCard{width:100%;max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 34px 80px -34px rgba(15,23,42,.45);border:1px solid #E2E8F0;animation:authCardIn .5s cubic-bezier(.24,.9,.32,1) both;}
@@ -77,6 +77,11 @@ h1,h2,h3,p{margin:0;}
 @media(max-height:900px){.authHero{height:150px !important}}
 @media(max-height:800px){.onbPage{padding-top:12px;padding-bottom:12px;}.onbCol{padding-top:20px;padding-bottom:20px;}.onbBrand{min-height:0;padding:32px 36px;}.authHero{height:112px !important}.onbActs{margin-top:14px !important}}
 @media(max-height:680px){.onbPage{padding-top:8px;padding-bottom:8px;}.onbCol{padding-top:14px;padding-bottom:14px;}.authHero{height:92px !important}.authTitle{font-size:21px !important}.onbGap{height:8px !important}.authLbl{margin:12px 2px 6px !important}.authSub{margin-top:10px !important}.authMethod{height:50px !important}.authKeep{margin-top:12px !important}.authNote{margin-top:10px !important}.authSwitch{margin-top:8px !important}.onbBtn{height:48px !important}.onbBtn2{height:44px !important}}
+/* MB-001: login banner scales across widths; avoid stretch/clip on narrow devices. */
+.authHero{background-size:cover;background-position:center;max-width:100%}
+@media(max-width:860px){.authHero{height:160px !important;border-radius:22px !important}.authTitle{font-size:22px !important}}
+@media(max-width:560px){.authHero{height:132px !important;border-radius:18px !important;margin-left:0;margin-right:0}.authTitle{font-size:20px !important}}
+@media(min-width:901px) and (max-height:800px){.onbBrand .authF:nth-child(n+3){display:none}}
 
 /* style-active / style-hover states from the design markup */
 .mb-press-1:active{transform:scale(.98) !important}

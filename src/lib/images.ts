@@ -44,19 +44,29 @@ const isRemote = (s: string) => /^(https?:)?\/\//i.test(s) || s.startsWith('data
  * resizable raster image, is already small, or the browser cannot decode it (the server still validates the file).
  */
 export async function compressImage(file: File, maxSide = 1800, quality = 0.82): Promise<File> {
-  if (typeof document === 'undefined' || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  if (typeof document === 'undefined' || file.type === 'application/pdf') return file;
+  const typedOk = /^image\/(jpeg|png|webp)$/.test(file.type);
+  // Pickers often leave type empty or send HEIC; still try to decode and re-encode as JPEG for S3.
+  const maybeImage =
+    typedOk ||
+    !file.type ||
+    /^image\//.test(file.type) ||
+    /\.(jpe?g|png|webp|heic|heif|gif|jfif)$/i.test(file.name || '');
+  if (!maybeImage) return file;
   try {
     const bmp = await createImageBitmap(file);
     const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
-    if (k >= 1 && file.size < 1.5 * 1048576) { bmp.close(); return file; }
+    const alreadySmall = typedOk && k >= 1 && file.size < 1.5 * 1048576;
+    if (alreadySmall) { bmp.close(); return file; }
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(bmp.width * k));
     c.height = Math.max(1, Math.round(bmp.height * k));
     c.getContext('2d')?.drawImage(bmp, 0, 0, c.width, c.height);
     bmp.close();
     const blob = await new Promise<Blob | null>(res => c.toBlob(res, 'image/jpeg', quality));
-    if (!blob || blob.size >= file.size) return file;
-    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+    if (!blob) return file;
+    if (typedOk && blob.size >= file.size && k >= 1) return file;
+    return new File([blob], (file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
   } catch {
     return file;
   }

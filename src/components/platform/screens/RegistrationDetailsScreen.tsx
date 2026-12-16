@@ -27,7 +27,15 @@ export function RegistrationDetailsScreen({ vm }: { vm: ViewModel }) {
             </svg>
           </span>
           <span style={{ fontSize: '13.5px', lineHeight: '1.45' }}>
-            I accept the Mineral Bridge terms of use and privacy policy.
+            I accept the Mineral Bridge{' '}
+            <a href="/terms" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} style={{ color: '#8A6508', fontWeight: '700' }}>
+              terms of use
+            </a>
+            {' '}and{' '}
+            <a href="/privacy" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} style={{ color: '#8A6508', fontWeight: '700' }}>
+              privacy policy
+            </a>
+            .
           </span>
         </div>
       </div>
