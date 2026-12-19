@@ -1,8 +1,85 @@
 // Generated from the Claude Design page "Mineral Bridge Web v6" — keep markup and styles in sync with the design.
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
 
+const hiddenFile: CSSProperties = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  padding: 0,
+  margin: '-1px',
+  overflow: 'hidden',
+  clip: 'rect(0,0,0,0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+};
+
 export function KycDocumentScreen({ vm }: { vm: ViewModel }) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const fallbackRef = useRef<HTMLInputElement | null>(null);
+  const [cameraOn, setCameraOn] = useState(false);
+  const [cameraErr, setCameraErr] = useState('');
+
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setCameraOn(false);
+  };
+
+  useEffect(() => () => stopCamera(), []);
+  useEffect(() => {
+    if (!vm.kd?.empty) stopCamera();
+  }, [vm.kd?.empty]);
+
+  const startCamera = async () => {
+    setCameraErr('');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      fallbackRef.current?.click();
+      return;
+    }
+    try {
+      stopCamera();
+      const facing = vm.kd?.capture === 'user' ? 'user' : 'environment';
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      });
+      streamRef.current = stream;
+      setCameraOn(true);
+      requestAnimationFrame(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play().catch(() => undefined);
+        }
+      });
+    } catch {
+      setCameraErr('Camera is not available. Allow camera access, or upload a photo instead.');
+      fallbackRef.current?.click();
+    }
+  };
+
+  const capturePhoto = async () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) {
+      setCameraErr('The camera is still starting. Try again in a moment.');
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d')?.drawImage(video, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    if (!blob) {
+      setCameraErr('The photo could not be captured. Try again.');
+      return;
+    }
+    stopCamera();
+    vm.pickKycFile?.(new File([blob], (vm.kd?.label || 'kyc-photo').replace(/\s+/g, '-').toLowerCase() + '.jpg', { type: 'image/jpeg' }));
+  };
+
   return (
     <div style={{ padding: '0', animation: 'fadeUp .45s cubic-bezier(.2,.8,.2,1) both' }}>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '0 4px' }}>
@@ -23,7 +100,10 @@ export function KycDocumentScreen({ vm }: { vm: ViewModel }) {
         </div>
       ) : null}
       <div style={{ position: 'relative', marginTop: '16px', borderRadius: '22px', overflow: 'hidden', background: '#1F2A44', aspectRatio: str(vm.kd?.ratio) }}>
-        {vm.kd?.empty ? (
+        {cameraOn ? (
+          <video ref={videoRef} autoPlay playsInline muted aria-label="Camera preview" style={{ position: 'absolute', inset: '0', width: '100%', height: '100%', objectFit: 'cover', background: '#1F2A44' }} />
+        ) : null}
+        {vm.kd?.empty && !cameraOn ? (
           <>
             <div style={{ position: 'absolute', inset: '0', background: 'radial-gradient(circle at 30% 20%, rgba(242,201,76,.18), rgba(15,23,42,0) 60%)' }} />
             <div style={{ position: 'absolute', inset: '14%', borderRadius: str(vm.kd?.frameR) }}>
@@ -101,8 +181,8 @@ export function KycDocumentScreen({ vm }: { vm: ViewModel }) {
             </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '8px', marginTop: '10px' }}>
-            <label style={{ cursor: 'pointer', height: '46px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '13.5px', fontWeight: '600' }}>
-              <input type="file" accept="image/*,application/pdf" onChange={vm.onKycFile} style={{ display: 'none' }} />
+            <label style={{ position: 'relative', cursor: 'pointer', height: '46px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '13.5px', fontWeight: '600' }}>
+              <input type="file" accept="image/*,application/pdf" onChange={vm.onKycFile} style={hiddenFile} />
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1F2A44" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M1 4v6h6M3.5 15a9 9 0 1 0 2.1-9.4L1 10" />
               </svg>
@@ -121,21 +201,34 @@ export function KycDocumentScreen({ vm }: { vm: ViewModel }) {
         ) : null}
         {vm.kd?.empty ? (
           <>
+            <input ref={fallbackRef} type="file" accept="image/*" capture={vm.kd?.capture} onChange={vm.onKycFile} style={hiddenFile} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '8px', marginTop: '12px' }}>
-              <label style={{ cursor: 'pointer', height: '54px', borderRadius: '16px', background: '#1F2A44', color: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px', fontSize: '14px', fontWeight: '600' }}>
-                <input type="file" accept="image/*" capture={vm.kd?.capture} onChange={vm.onKycFile} style={{ display: 'none' }} />
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#F2C94C" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8" />
-                </svg>
-                Take photo
-              </label>
-              <label style={{ cursor: 'pointer', height: '54px', borderRadius: '16px', background: '#fff', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px', fontSize: '14px', fontWeight: '600' }}>
-                <input type="file" accept={vm.kd?.accept} onChange={vm.onKycFile} style={{ display: 'none' }} />
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1F2A44" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
-                </svg>
-                Upload file
-              </label>
+              {cameraOn ? (
+                <>
+                  <button type="button" onClick={() => void capturePhoto()} style={{ cursor: 'pointer', height: '54px', borderRadius: '16px', background: '#1F2A44', color: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px', fontSize: '14px', fontWeight: '600', border: 'none', fontFamily: 'inherit' }}>
+                    Capture photo
+                  </button>
+                  <button type="button" onClick={stopCamera} style={{ cursor: 'pointer', height: '54px', borderRadius: '16px', background: '#fff', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px', fontSize: '14px', fontWeight: '600', fontFamily: 'inherit' }}>
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" onClick={() => void startCamera()} style={{ cursor: 'pointer', height: '54px', borderRadius: '16px', background: '#1F2A44', color: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px', fontSize: '14px', fontWeight: '600', border: 'none', fontFamily: 'inherit' }}>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#F2C94C" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8" />
+                    </svg>
+                    Take photo
+                  </button>
+                  <label style={{ position: 'relative', cursor: 'pointer', height: '54px', borderRadius: '16px', background: '#fff', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px', fontSize: '14px', fontWeight: '600' }}>
+                    <input type="file" accept={vm.kd?.accept} onChange={vm.onKycFile} style={hiddenFile} />
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1F2A44" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+                    </svg>
+                    Upload file
+                  </label>
+                </>
+              )}
             </div>
           {vm.devTools ? (
             <div onClick={vm.useKycSample} role="button" style={{ cursor: 'pointer', textAlign: 'center', marginTop: '10px', fontSize: '12.5px', fontWeight: '600', color: '#8A6508' }}>
@@ -144,9 +237,9 @@ export function KycDocumentScreen({ vm }: { vm: ViewModel }) {
           ) : null}
         </>
       ) : null}
-      {vm.kd?.err ? (
+      {cameraErr || vm.kd?.err ? (
         <div role="alert" style={{ marginTop: '12px', padding: '11px 14px', borderRadius: '14px', background: '#FDECEA', color: '#B42318', fontSize: '13px', fontWeight: '500' }}>
-          {vm.kd?.err}
+          {cameraErr || vm.kd?.err}
         </div>
       ) : null}
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>

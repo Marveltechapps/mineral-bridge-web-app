@@ -3,6 +3,7 @@
 // renderVals() returns the values the screen components in src/components/platform render against.
 import { MB4 } from './data';
 import { compressImage, imageUrl, productImage } from '../images';
+import { isImageKycFile, isPdfKycFile } from '../kycFile';
 import { formatOtpCountdown, inOrderQueue, kycDocLabel, kycDocRows, kycRequiredDocIds, lotAvailabilityLabel, otpEmailForDisplay, paymentNeedsReference, paymentSubmitError, pendingVariation, productHasLotDocuments, productIsAvailableOnRequest, productIsSoldOut, resolveCountryCode, screenPollsOrders } from '../mappers';
 import { Remote, IS_DEV, fmtBytes, contactIdentifier } from './remote';
 import type { RemoteHost } from './remote';
@@ -1258,12 +1259,25 @@ export class PlatformController {
     const s = this.state, id = s.kycDocId, size = fmtBytes(file.size);
     if (s.kycUploading) return;
     if (file.size > 10 * 1048576) return this.setState({ kycDocErr: 'File is larger than 10 MB. Choose a smaller file.' });
-    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-    if (!isPdf && !/^image\//.test(file.type)) return this.setState({ kycDocErr: 'Use a JPG, PNG or PDF file.' });
+    const isPdf = isPdfKycFile(file);
+    if (!isPdf && !isImageKycFile(file)) return this.setState({ kycDocErr: 'Use a JPG, PNG or PDF file.' });
     if (isPdf && id === 'selfie') return this.setState({ kycDocErr: 'A selfie must be a photo.' });
     const old = s.kyc[id]; if (old && old.src && old.src.startsWith('blob:')) URL.revokeObjectURL(old.src);
     if (isPdf) return void this.task(this.remote.uploadKycDoc(id, file, { kind: 'pdf', src: '', name: file.name, size, at: Date.now() }));
-    void this.task(compressImage(file, 1600, 0.82).then((body?: any) => this.remote.uploadKycDoc(id, body, { kind: 'img', src: URL.createObjectURL(body), name: file.name || id + '.jpg', size: fmtBytes(body.size), at: Date.now() })));
+    void this.task(compressImage(file, 1600, 0.82).then((body?: any) => {
+      const heic = /heic|heif/i.test(body.type || file.type || '') || /\.(heic|heif)$/i.test(body.name || file.name || '');
+      if (heic && body.type !== 'image/jpeg') {
+        return this.setState({ kycDocErr: 'This photo format could not be read. Take a new photo or upload a JPG or PNG.' });
+      }
+      const uploadName = /\.(jpe?g|png|webp)$/i.test(file.name || '') ? file.name : ((file.name || id).replace(/\.\w+$/, '') + '.jpg');
+      const inferredType = /^image\/(jpeg|png|webp)$/.test(body.type || '')
+        ? body.type
+        : (/\.png$/i.test(file.name || '') ? 'image/png' : /\.webp$/i.test(file.name || '') ? 'image/webp' : 'image/jpeg');
+      const uploadBody = (!body.type || body.type === 'application/octet-stream')
+        ? new File([body], uploadName, { type: inferredType })
+        : body;
+      return this.remote.uploadKycDoc(id, uploadBody, { kind: 'img', src: URL.createObjectURL(uploadBody), name: uploadName, size: fmtBytes(uploadBody.size), at: Date.now() });
+    }));
   }
   nextKycDoc(): any {
     const s = this.state, k = s.kyc, ids = kycRequiredDocIds(s.kycReq, k.idType, this.bizDocNeeded());
@@ -1662,6 +1676,7 @@ export class PlatformController {
           sampleHead: id === 'address' ? 'UTILITY BILL · OCT 2026' : id === 'biz' ? 'CERTIFICATE OF INCORPORATION' : id === 'selfie' ? 'SELFIE WITH ID' : (k.idType || 'NATIONAL ID').toUpperCase(), samplePhoto: id === 'front' || id === 'selfie', sampleMrz: id === 'front' ? 'IDNGA<<OKAFOR<<ADAEZE<<<<<<<<<<<' : id === 'back' ? '<<<<<<<<<<<<<<<<<<<<A0482216<<<' : '',
           err: s.kycDocErr, flag: this.kycFlag(id), tips: info.tips.map((t?: any, i?: any, a?: any) => ({ t, line: i === a.length - 1 ? 'transparent' : '#F1F5F9' })) }; })(),
       onKycFile: (e?: any) => { const file = e.target.files && e.target.files[0]; e.target.value = ''; if (file) this.readKycFile(file); },
+      pickKycFile: (file?: File) => { if (file) this.readKycFile(file); },
       useKycSample: () => { if (!DEV_TOOLS) return; const id = s.kycDocId; setK({ [id]: { kind: 'sample', src: '', name: 'sample-' + id + '.jpg', size: '1.2 MB', at: Date.now() } }); this.setState({ kycDocErr: '' }); },
       removeKycDoc: () => { const old = k[s.kycDocId]; if (old && old.src && old.src.startsWith('blob:')) URL.revokeObjectURL(old.src); void this.task(this.remote.removeKycDoc(s.kycDocId)); },
       kycConsent: k.consent, kycConsentBg: k.consent ? '#1F2A44' : '#fff', toggleConsent: () => { void this.task(this.remote.setKycConsent(!k.consent)); }, kycErr: s.kycErr,
