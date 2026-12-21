@@ -4,6 +4,7 @@
 body{margin:0;background:#F8FAFC;font-family:'Inter',system-ui,sans-serif;color:#1F2A44;-webkit-font-smoothing:antialiased;}
 a{color:#8A6508;text-decoration:none;} a:hover{color:#1F2A44;}
 input,textarea,select,button{font-family:inherit;}
+.reqMark{color:#B42318;margin-left:3px;font-weight:800;}
 input,textarea{outline:none;color:#1F2A44;}
 input:focus,textarea:focus{border-color:#1F2A44 !important;}
 button:focus-visible,a:focus-visible,[role=button]:focus-visible,[role=tab]:focus-visible,[role=radio]:focus-visible,[role=switch]:focus-visible{outline:2px solid #B48811;outline-offset:2px;}

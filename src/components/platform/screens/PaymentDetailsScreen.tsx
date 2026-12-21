@@ -1,6 +1,7 @@
 // Generated from the Claude Design page "Mineral Bridge Web v6" — keep markup and styles in sync with the design.
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
+import { ReqMark } from '../ui/ReqMark';
 
 export function PaymentDetailsScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -17,7 +18,7 @@ export function PaymentDetailsScreen({ vm }: { vm: ViewModel }) {
         </div>
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        PAYMENT METHOD
+        PAYMENT METHOD<ReqMark />
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
         {list(vm.payMethods).map((c, index) => (
@@ -27,7 +28,7 @@ export function PaymentDetailsScreen({ vm }: { vm: ViewModel }) {
         ))}
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        PAYMENT TERMS
+        PAYMENT TERMS<ReqMark />
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
         {list(vm.payTerms).map((c, index) => (
@@ -43,9 +44,9 @@ export function PaymentDetailsScreen({ vm }: { vm: ViewModel }) {
         {list(vm.pfBill).map((f, index) => (
           <div key={index}>
             <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '9.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '0 4px 5px' }}>
-              {f?.l}
+              {f?.l}<ReqMark />
             </label>
-            <input aria-label={f?.l} value={f?.v ?? ''} onChange={f?.set} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', borderColor: str(f?.border) }} />
+            <input aria-label={f?.l} aria-required="true" value={f?.v ?? ''} onChange={f?.set} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', borderColor: str(f?.border) }} />
             {f?.err ? (
               <div style={{ fontSize: '12px', color: '#B42318', margin: '5px 4px 0' }}>
                 {f?.err}
@@ -69,7 +70,7 @@ export function PaymentDetailsScreen({ vm }: { vm: ViewModel }) {
             </svg>
           </span>
           <span style={{ fontSize: '13.5px', lineHeight: '1.45' }}>
-            The payment details above are correct.
+            The payment details above are correct.<ReqMark />
           </span>
         </div>
       </div>

@@ -2,6 +2,7 @@
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
 import { Val } from '../ui/Val';
+import { ReqMark } from '../ui/ReqMark';
 
 export function PaymentScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -120,9 +121,9 @@ export function PaymentScreen({ vm }: { vm: ViewModel }) {
             </div>
           </div>
           <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '16px 4px 6px' }}>
-            BITCOIN TRANSACTION ID
+            BITCOIN TRANSACTION ID<ReqMark />
           </label>
-          <input className="authIn" aria-label="Bitcoin transaction ID" value={vm.btcTx ?? ''} onChange={vm.setBtcTx} placeholder="Paste the TXID from your wallet" style={{ width: '100%', height: '50px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 14px', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '13px' }} />
+          <input className="authIn" aria-label="Bitcoin transaction ID" aria-required="true" value={vm.btcTx ?? ''} onChange={vm.setBtcTx} placeholder="Paste the TXID from your wallet" style={{ width: '100%', height: '50px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 14px', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '13px' }} />
           <div style={{ fontSize: '11.5px', color: '#5B6B82', margin: '6px 4px 0', lineHeight: '1.45' }}>
             Available in supported countries. Mineral Bridge confirms the payment once the transaction is verified on the network; if the rate lock expires, request a fresh quote.
           </div>
@@ -131,15 +132,15 @@ export function PaymentScreen({ vm }: { vm: ViewModel }) {
       {vm.needsRef ? (
         <>
           <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '16px 4px 6px' }}>
-            {vm.payRefLabel}
+            {vm.payRefLabel}{vm.payRefRequired ? <ReqMark /> : null}
           </label>
-          <input className="authIn" aria-label={String(vm.payRefLabel ?? 'Payment reference')} value={vm.payRefVal ?? ''} onChange={vm.setPayRef} placeholder="Enter the reference from your bank or UPI app" style={{ width: '100%', height: '50px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 14px', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '13px' }} />
+          <input className="authIn" aria-label={String(vm.payRefLabel ?? 'Payment reference')} aria-required={vm.payRefRequired ? true : undefined} value={vm.payRefVal ?? ''} onChange={vm.setPayRef} placeholder="Enter the reference from your bank or UPI app" style={{ width: '100%', height: '50px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 14px', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '13px' }} />
         </>
       ) : null}
       {vm.isBankPay ? (
         <>
           <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-            PROOF OF PAYMENT
+            PROOF OF PAYMENT<ReqMark />
           </div>
           <div onClick={vm.toggleProof} role="button" style={{ cursor: 'pointer', padding: '18px', borderRadius: '18px', border: `1.5px dashed ${vm.proofBorder ?? ''}`, background: str(vm.proofBg), textAlign: 'center', fontSize: '13.5px', fontWeight: '600' }}>
             {vm.proof ? (

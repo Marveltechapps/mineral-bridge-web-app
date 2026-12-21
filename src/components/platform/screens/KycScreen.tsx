@@ -1,6 +1,7 @@
 // Generated from the Claude Design page "Mineral Bridge Web v6" — keep markup and styles in sync with the design.
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
+import { ReqMark } from '../ui/ReqMark';
 
 export function KycScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -12,7 +13,7 @@ export function KycScreen({ vm }: { vm: ViewModel }) {
         Every buyer and seller is verified before trading. Your documents are encrypted and only seen by our compliance team.
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '22px 2px 8px' }}>
-        ID TYPE
+        ID TYPE<ReqMark />
       </div>
       <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
         {list(vm.idTypes).map((c, index) => (
@@ -23,7 +24,7 @@ export function KycScreen({ vm }: { vm: ViewModel }) {
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '22px 2px 8px' }}>
         <span style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82' }}>
-          DOCUMENTS
+          DOCUMENTS<ReqMark />
         </span>
         <span style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '600', fontVariantNumeric: 'tabular-nums', fontSize: '11.5px', color: '#8A6508' }}>
           {vm.kycCount}
@@ -96,7 +97,7 @@ export function KycScreen({ vm }: { vm: ViewModel }) {
             </svg>
           </span>
           <span style={{ fontSize: '13.5px', lineHeight: '1.45' }}>
-            I confirm these documents are genuine and consent to identity checks.
+            I confirm these documents are genuine and consent to identity checks.<ReqMark />
           </span>
         </div>
       </div>

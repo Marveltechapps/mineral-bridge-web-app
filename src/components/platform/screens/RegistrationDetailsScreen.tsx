@@ -1,6 +1,7 @@
 // Generated from the Claude Design page "Mineral Bridge Web v6" — keep markup and styles in sync with the design.
 import type { ViewModel } from '../../../types/platform';
 import { str } from '../../../lib/platform/view';
+import { ReqMark } from '../ui/ReqMark';
 
 export function RegistrationDetailsScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -12,13 +13,13 @@ export function RegistrationDetailsScreen({ vm }: { vm: ViewModel }) {
         {vm.regContact}
       </div>
       <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '18px 2px 8px' }}>
-        {vm.regBizLabel}
+        {vm.regBizLabel}{vm.regBizRequired ? <ReqMark /> : null}
       </label>
-      <input aria-label="Business name" value={vm.regBusiness ?? ''} onChange={vm.setRegBusiness} placeholder={vm.regBizPh} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px' }} />
+      <input aria-label="Business name" aria-required={vm.regBizRequired ? true : undefined} value={vm.regBusiness ?? ''} onChange={vm.setRegBusiness} placeholder={vm.regBizPh} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px' }} />
       <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '18px 2px 8px' }}>
-        COUNTRY
+        COUNTRY<ReqMark />
       </label>
-      <input aria-label="Country" value={vm.regCountry ?? ''} onChange={vm.setRegCountry} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px' }} />
+      <input aria-label="Country" aria-required="true" value={vm.regCountry ?? ''} onChange={vm.setRegCountry} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px' }} />
       <div style={{ marginTop: '16px' }}>
         <div onClick={vm.toggleTerms} role="checkbox" style={{ cursor: 'pointer', display: 'flex', gap: '12px', alignItems: 'flex-start', padding: '14px 15px', borderRadius: '20px', background: '#fff', border: '1px solid #E2E8F0' }}>
           <span style={{ width: '22px', height: '22px', flex: 'none', borderRadius: '7px', border: '1.5px solid #1F2A44', display: 'flex', alignItems: 'center', justifyContent: 'center', background: str(vm.regTermsBg) }}>
@@ -35,7 +36,7 @@ export function RegistrationDetailsScreen({ vm }: { vm: ViewModel }) {
             <a href="/privacy" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} style={{ color: '#8A6508', fontWeight: '700' }}>
               privacy policy
             </a>
-            .
+            .<ReqMark />
           </span>
         </div>
       </div>

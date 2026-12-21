@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
+import { ReqMark } from '../ui/ReqMark';
 
 const hiddenFile: CSSProperties = {
   position: 'absolute',
@@ -86,7 +87,7 @@ export function KycDocumentScreen({ vm }: { vm: ViewModel }) {
         {vm.kd?.step}
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '800', letterSpacing: '-.5px', fontSize: '24.6px', lineHeight: '1.05', margin: '6px 4px 0' }}>
-        {vm.kd?.label}
+        {vm.kd?.label}<ReqMark />
       </div>
       <div style={{ fontSize: '13.5px', color: '#5B6B82', margin: '8px 4px 0', lineHeight: '1.5' }}>
         {vm.kd?.desc}

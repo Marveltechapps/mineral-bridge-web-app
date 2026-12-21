@@ -1,6 +1,7 @@
 // Generated from the Claude Design page "Mineral Bridge Web v6" — keep markup and styles in sync with the design.
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
+import { ReqMark } from '../ui/ReqMark';
 
 export function AccountTypeScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -12,7 +13,7 @@ export function AccountTypeScreen({ vm }: { vm: ViewModel }) {
         Choose Both to buy and sell from one account. Pick one buyer type and one seller type.
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '22px 2px 8px' }}>
-        I WANT TO
+        I WANT TO<ReqMark />
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         {list(vm.roleOpts).map((o, index) => (
@@ -32,7 +33,7 @@ export function AccountTypeScreen({ vm }: { vm: ViewModel }) {
       {vm.showBuyer ? (
         <>
           <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '22px 2px 8px' }}>
-            BUYER TYPE
+            BUYER TYPE<ReqMark />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {list(vm.buyerOpts).map((o, index) => (
@@ -54,7 +55,7 @@ export function AccountTypeScreen({ vm }: { vm: ViewModel }) {
       {vm.showSeller ? (
         <>
           <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '22px 2px 8px' }}>
-            SELLER TYPE
+            SELLER TYPE<ReqMark />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {list(vm.sellerOpts).map((o, index) => (

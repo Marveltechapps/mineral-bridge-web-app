@@ -1,6 +1,7 @@
 // Generated from the Claude Design page "Mineral Bridge Web v6" — keep markup and styles in sync with the design.
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
+import { ReqMark } from '../ui/ReqMark';
 
 export function CancelScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -32,7 +33,7 @@ export function CancelScreen({ vm }: { vm: ViewModel }) {
         </div>
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        WHY ARE YOU CANCELLING?
+        WHY ARE YOU CANCELLING?<ReqMark />
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
         {list(vm.cxReasons).map((c, index) => (
@@ -42,9 +43,9 @@ export function CancelScreen({ vm }: { vm: ViewModel }) {
         ))}
       </div>
       <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '18px 4px 6px' }}>
-        {vm.cxNoteLabel}
+        {vm.cxNoteLabel}{vm.cxNoteLabel === 'TELL US WHY' ? <ReqMark /> : null}
       </label>
-      <textarea aria-label="Cancellation note" value={vm.cxNote ?? ''} onChange={vm.setCxNote} placeholder="Anything Mineral Bridge should know" style={{ width: '100%', minHeight: '76px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '12px 15px', fontSize: '14px', resize: 'none', lineHeight: '1.45' }} />
+      <textarea aria-label="Cancellation note" aria-required={vm.cxNoteLabel === 'TELL US WHY' ? true : undefined} value={vm.cxNote ?? ''} onChange={vm.setCxNote} placeholder="Anything Mineral Bridge should know" style={{ width: '100%', minHeight: '76px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '12px 15px', fontSize: '14px', resize: 'none', lineHeight: '1.45' }} />
       <div onClick={vm.toggleCxAgree} role="checkbox" style={{ cursor: 'pointer', marginTop: '14px', display: 'flex', gap: '12px', alignItems: 'flex-start', padding: '13px 15px', borderRadius: '16px', background: '#fff', border: '1px solid #E2E8F0' }}>
         <span style={{ width: '22px', height: '22px', flex: 'none', borderRadius: '7px', border: '1.5px solid #1F2A44', display: 'flex', alignItems: 'center', justifyContent: 'center', background: str(vm.cxAgreeBg) }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
@@ -52,7 +53,7 @@ export function CancelScreen({ vm }: { vm: ViewModel }) {
           </svg>
         </span>
         <span style={{ fontSize: '13.5px', lineHeight: '1.45' }}>
-          {vm.cxAgreeText}
+          {vm.cxAgreeText}<ReqMark />
         </span>
       </div>
       {vm.cxErr ? (

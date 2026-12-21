@@ -2,6 +2,7 @@
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
 import { Val } from '../ui/Val';
+import { ReqMark } from '../ui/ReqMark';
 
 export function InspectionReportsScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -193,7 +194,7 @@ export function InspectionReportsScreen({ vm }: { vm: ViewModel }) {
       {vm.hasReports ? (
         <>
           <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 6px' }}>
-            NOTE (NEEDED TO REQUEST CLARIFICATION)
+            NOTE (NEEDED TO REQUEST CLARIFICATION)<ReqMark />
           </label>
           <textarea aria-label="Clarification note" value={vm.repNote ?? ''} onChange={vm.setRepNote} placeholder="What needs clarifying?" style={{ width: '100%', minHeight: '84px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '12px 15px', fontSize: '14px', resize: 'none', lineHeight: '1.45' }} />
           {vm.repErr ? (

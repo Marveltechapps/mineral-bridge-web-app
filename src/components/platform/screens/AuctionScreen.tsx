@@ -2,6 +2,7 @@
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
 import { Val } from '../ui/Val';
+import { ReqMark } from '../ui/ReqMark';
 
 export function AuctionScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -120,7 +121,7 @@ export function AuctionScreen({ vm }: { vm: ViewModel }) {
       {vm.au?.canBid ? (
         <>
           <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-            {"YOUR BID · MINIMUM "}{vm.au?.min}
+            {"YOUR BID"}<ReqMark />{" · MINIMUM "}{vm.au?.min}
           </div>
           <div style={{ borderRadius: '20px', background: '#fff', border: '1px solid #E2E8F0', padding: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -131,7 +132,7 @@ export function AuctionScreen({ vm }: { vm: ViewModel }) {
                 <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '18px', color: '#5B6B82' }}>
                   $
                 </span>
-                <input className="authIn" aria-label="Bid amount" inputMode="numeric" value={vm.bidAmt ?? ''} onChange={vm.setBidAmt} style={{ width: '100%', height: '52px', borderRadius: '14px', border: '1px solid #E2E8F0', padding: '0 14px 0 30px', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '600', fontVariantNumeric: 'tabular-nums', fontSize: '20px', textAlign: 'center' }} />
+                <input className="authIn" aria-label="Bid amount" aria-required="true" inputMode="numeric" value={vm.bidAmt ?? ''} onChange={vm.setBidAmt} style={{ width: '100%', height: '52px', borderRadius: '14px', border: '1px solid #E2E8F0', padding: '0 14px 0 30px', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '600', fontVariantNumeric: 'tabular-nums', fontSize: '20px', textAlign: 'center' }} />
               </div>
               <div onClick={vm.bidUp} role="button" aria-label="Raise bid" style={{ cursor: 'pointer', width: '46px', height: '46px', flex: 'none', borderRadius: '14px', background: '#1F2A44', color: '#F2C94C', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '22px' }}>
                 +

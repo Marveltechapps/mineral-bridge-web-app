@@ -1,6 +1,7 @@
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
 import { Val } from '../ui/Val';
+import { ReqMark } from '../ui/ReqMark';
 
 /** Verification code for a phone/email change (`POST /me/contact-change`). Styled like the sign-in OtpScreen. */
 export function ContactOtpScreen({ vm }: { vm: ViewModel }) {
@@ -25,7 +26,10 @@ export function ContactOtpScreen({ vm }: { vm: ViewModel }) {
           {ct.to}
         </b>
       </div>
-      <div style={{ position: 'relative', marginTop: '24px' }}>
+      <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 0' }}>
+        VERIFICATION CODE<ReqMark />
+      </div>
+      <div style={{ position: 'relative', marginTop: '8px' }}>
         <div style={{ display: 'flex', gap: '8px' }}>
           {list(ct.boxes).map((b, index) => (
             <div key={index} style={{ flex: '1', height: '60px', borderRadius: '14px', background: '#fff', border: `1.5px solid ${b?.border ?? ''}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '600', fontVariantNumeric: 'tabular-nums', fontSize: '24px' }}>
@@ -33,7 +37,7 @@ export function ContactOtpScreen({ vm }: { vm: ViewModel }) {
             </div>
           ))}
         </div>
-        <input aria-label="Verification code" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={4} value={ct.code ?? ''} onChange={ct.setCode} style={{ position: 'absolute', inset: '0', opacity: '0', width: '100%', height: '60px', fontSize: '24px' }} />
+        <input aria-label="Verification code" aria-required="true" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={4} value={ct.code ?? ''} onChange={ct.setCode} style={{ position: 'absolute', inset: '0', opacity: '0', width: '100%', height: '60px', fontSize: '24px' }} />
       </div>
       {ct.err ? (
         <div role="alert" style={{ marginTop: '12px', padding: '11px 14px', borderRadius: '14px', background: '#FDECEA', color: '#B42318', fontSize: '13px', fontWeight: '500' }}>

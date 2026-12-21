@@ -1,6 +1,7 @@
 // Generated from the Claude Design page "Mineral Bridge Web v6" — keep markup and styles in sync with the design.
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
+import { ReqMark } from '../ui/ReqMark';
 import { Val } from '../ui/Val';
 
 export function ContractScreen({ vm }: { vm: ViewModel }) {
@@ -164,14 +165,14 @@ export function ContractScreen({ vm }: { vm: ViewModel }) {
             </svg>
           </span>
           <span style={{ fontSize: '13.5px', lineHeight: '1.45' }}>
-            I have read and agree to this e-contract.
+            I have read and agree to this e-contract.<ReqMark />
           </span>
         </div>
       </div>
       <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '16px 4px 6px' }}>
-        {"TYPE YOUR FULL NAME TO SIGN · "}{vm.signAs}
+        {"TYPE YOUR FULL NAME TO SIGN · "}{vm.signAs}<ReqMark />
       </label>
-      <input aria-label="Signature" value={vm.signName ?? ''} onChange={vm.setSignName} placeholder={vm.signAs} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '18.0px', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '800', letterSpacing: '-.5px' }} />
+      <input aria-label="Signature" aria-required="true" value={vm.signName ?? ''} onChange={vm.setSignName} placeholder={vm.signAs} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '18.0px', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '800', letterSpacing: '-.5px' }} />
       {vm.signErr ? (
         <div role="alert" style={{ marginTop: '12px', padding: '11px 14px', borderRadius: '14px', background: '#FDECEA', color: '#B42318', fontSize: '13px', fontWeight: '500' }}>
           {vm.signErr}

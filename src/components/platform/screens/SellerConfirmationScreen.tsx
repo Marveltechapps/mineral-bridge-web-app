@@ -2,6 +2,7 @@
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
 import { Val } from '../ui/Val';
+import { ReqMark } from '../ui/ReqMark';
 
 export function SellerConfirmationScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -113,7 +114,7 @@ export function SellerConfirmationScreen({ vm }: { vm: ViewModel }) {
         </div>
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        HOW YOU WANT TO BE PAID
+        HOW YOU WANT TO BE PAID<ReqMark />
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
         {list(vm.scMethods).map((c, index) => (
@@ -127,9 +128,9 @@ export function SellerConfirmationScreen({ vm }: { vm: ViewModel }) {
           {list(vm.scFields).map((f, index) => (
             <div key={index}>
               <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '9.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '0 4px 5px' }}>
-                {f?.l}
+                {f?.l}<ReqMark />
               </label>
-              <input aria-label={f?.l} value={f?.v ?? ''} onChange={f?.set} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', borderColor: str(f?.border) }} />
+              <input aria-label={f?.l} aria-required="true" value={f?.v ?? ''} onChange={f?.set} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', borderColor: str(f?.border) }} />
               {f?.err ? (
                 <div style={{ fontSize: '12px', color: '#B42318', margin: '5px 4px 0' }}>
                   {f?.err}
@@ -140,7 +141,7 @@ export function SellerConfirmationScreen({ vm }: { vm: ViewModel }) {
         </div>
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        {"INSPECTION & PICKUP DATE"}
+        {"INSPECTION & PICKUP DATE"}<ReqMark />
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
         {list(vm.scDays).map((c, index) => (
@@ -150,7 +151,7 @@ export function SellerConfirmationScreen({ vm }: { vm: ViewModel }) {
         ))}
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        TIME
+        TIME<ReqMark />
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
         {list(vm.scSlots).map((c, index) => (
@@ -166,9 +167,9 @@ export function SellerConfirmationScreen({ vm }: { vm: ViewModel }) {
         {list(vm.scAddr).map((f, index) => (
           <div key={index}>
             <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '9.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '0 4px 5px' }}>
-              {f?.l}
+              {f?.l}<ReqMark />
             </label>
-            <input aria-label={f?.l} value={f?.v ?? ''} onChange={f?.set} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', borderColor: str(f?.border) }} />
+            <input aria-label={f?.l} aria-required="true" value={f?.v ?? ''} onChange={f?.set} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', borderColor: str(f?.border) }} />
             {f?.err ? (
               <div style={{ fontSize: '12px', color: '#B42318', margin: '5px 4px 0' }}>
                 {f?.err}
@@ -198,7 +199,7 @@ export function SellerConfirmationScreen({ vm }: { vm: ViewModel }) {
             </svg>
           </span>
           <span style={{ fontSize: '13.5px', lineHeight: '1.45' }}>
-            The product will be ready at this location for inspection and pickup.
+            The product will be ready at this location for inspection and pickup.<ReqMark />
           </span>
         </div>
       </div>

@@ -2,6 +2,7 @@
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
 import { Val } from '../ui/Val';
+import { ReqMark } from '../ui/ReqMark';
 
 export function RefundRequestScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -23,7 +24,7 @@ export function RefundRequestScreen({ vm }: { vm: ViewModel }) {
         </div>
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        REASON
+        REASON<ReqMark />
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
         {list(vm.rfReasons).map((c, index) => (
@@ -33,11 +34,11 @@ export function RefundRequestScreen({ vm }: { vm: ViewModel }) {
         ))}
       </div>
       <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '18px 4px 6px' }}>
-        TELL US WHAT HAPPENED
+        TELL US WHAT HAPPENED<ReqMark />
       </label>
-      <textarea aria-label="Refund details" value={vm.rfNote ?? ''} onChange={vm.setRfNote} placeholder="At least 10 characters" style={{ width: '100%', minHeight: '84px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '12px 15px', fontSize: '14px', resize: 'none', lineHeight: '1.45' }} />
+      <textarea aria-label="Refund details" aria-required="true" value={vm.rfNote ?? ''} onChange={vm.setRfNote} placeholder="At least 10 characters" style={{ width: '100%', minHeight: '84px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '12px 15px', fontSize: '14px', resize: 'none', lineHeight: '1.45' }} />
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        REFUND AMOUNT
+        REFUND AMOUNT<ReqMark />
       </div>
       <div style={{ display: 'flex', gap: '3px', padding: '4px', borderRadius: '14px', background: '#E2E8F0' }}>
         {list(vm.rfTypes).map((t, index) => (
@@ -52,7 +53,7 @@ export function RefundRequestScreen({ vm }: { vm: ViewModel }) {
             <span style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', color: '#5B6B82' }}>
               $
             </span>
-            <input aria-label="Refund amount" inputMode="decimal" value={vm.rfAmt ?? ''} onChange={vm.setRfAmt} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', paddingLeft: '28px', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums' }} />
+            <input aria-label="Refund amount" aria-required="true" inputMode="decimal" value={vm.rfAmt ?? ''} onChange={vm.setRfAmt} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', paddingLeft: '28px', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums' }} />
           </div>
           <div style={{ fontSize: '12px', color: '#5B6B82', margin: '6px 4px 0' }}>
             The order continues; only this amount is returned.
@@ -65,7 +66,7 @@ export function RefundRequestScreen({ vm }: { vm: ViewModel }) {
         </div>
       ) : null}
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        REFUND TO
+        REFUND TO<ReqMark />
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         {list(vm.rfDest).map((o, index) => (
@@ -96,9 +97,9 @@ export function RefundRequestScreen({ vm }: { vm: ViewModel }) {
             {list(vm.rfAcct).map((f, index) => (
               <div key={index}>
                 <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '9.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '0 4px 5px' }}>
-                  {f?.l}
+                  {f?.l}<ReqMark />
                 </label>
-                <input aria-label={f?.l} value={f?.v ?? ''} onChange={f?.set} placeholder={f?.ph} inputMode={f?.mode} style={{ width: '100%', height: '50px', borderRadius: '14px', background: '#F7F6F2', border: `1px solid ${f?.border ?? ''}`, padding: '0 14px', fontSize: '14.5px', fontFamily: str(f?.ff) }} />
+                <input aria-label={f?.l} aria-required="true" value={f?.v ?? ''} onChange={f?.set} placeholder={f?.ph} inputMode={f?.mode} style={{ width: '100%', height: '50px', borderRadius: '14px', background: '#F7F6F2', border: `1px solid ${f?.border ?? ''}`, padding: '0 14px', fontSize: '14.5px', fontFamily: str(f?.ff) }} />
                 {f?.err ? (
                   <div style={{ fontSize: '12px', color: '#B42318', margin: '5px 4px 0' }}>
                     {f?.err}
@@ -130,7 +131,7 @@ export function RefundRequestScreen({ vm }: { vm: ViewModel }) {
           </svg>
         </span>
         <span style={{ fontSize: '13px', lineHeight: '1.45' }}>
-          I understand the order is paused while Mineral Bridge reviews this request, and refunds take 3–7 working days after approval.
+          I understand the order is paused while Mineral Bridge reviews this request, and refunds take 3–7 working days after approval.<ReqMark />
         </span>
       </div>
       {vm.rfErr ? (

@@ -2,6 +2,7 @@
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
 import { Val } from '../ui/Val';
+import { ReqMark } from '../ui/ReqMark';
 
 export function ReceiptScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -53,11 +54,11 @@ export function ReceiptScreen({ vm }: { vm: ViewModel }) {
         </div>
       </div>
       <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '18px 4px 6px' }}>
-        QUANTITY RECEIVED
+        QUANTITY RECEIVED<ReqMark />
       </label>
-      <input aria-label="Quantity received" value={vm.rcQty ?? ''} onChange={vm.setRcQty} placeholder="e.g. 2 kg" style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px' }} />
+      <input aria-label="Quantity received" aria-required="true" value={vm.rcQty ?? ''} onChange={vm.setRcQty} placeholder="e.g. 2 kg" style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px' }} />
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        CONDITION
+        CONDITION<ReqMark />
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
         {list(vm.rcConds).map((c, index) => (
@@ -67,7 +68,7 @@ export function ReceiptScreen({ vm }: { vm: ViewModel }) {
         ))}
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        PHOTOS
+        PHOTOS<ReqMark />
       </div>
       <div onClick={vm.addRcPhoto} role="button" style={{ cursor: 'pointer', padding: '16px', borderRadius: '18px', border: '1.5px dashed #CBD5E1', background: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13.5px', fontWeight: '600' }}>
         <span>
@@ -84,7 +85,7 @@ export function ReceiptScreen({ vm }: { vm: ViewModel }) {
         {" Raise a discrepancy if the quantity or condition does not match. Mineral Bridge will either send the missing quantity or refund the difference. For other money-back requests, use Request a refund on the order."}
       </div>
       <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '14px 4px 6px' }}>
-        NOTE (NEEDED TO RAISE A DISCREPANCY)
+        NOTE (NEEDED TO RAISE A DISCREPANCY)<ReqMark />
       </label>
       <textarea aria-label="Delivery note" value={vm.rcNote ?? ''} onChange={vm.setRcNote} style={{ width: '100%', minHeight: '84px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '12px 15px', fontSize: '14px', resize: 'none', lineHeight: '1.45' }} />
       {vm.rcErr ? (

@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
 import { Val } from '../ui/Val';
+import { ReqMark } from '../ui/ReqMark';
 
 export function SellFormScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -29,7 +30,7 @@ export function SellFormScreen({ vm }: { vm: ViewModel }) {
         {vm.dCat}
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        {"PHOTOS · "}{vm.dPhotoCount}
+        {"PHOTOS"}<ReqMark />{" · "}{vm.dPhotoCount}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(120px,150px))', gap: '10px' }}>
         {list(vm.dPhotos).map((ph, index) => (
@@ -54,13 +55,16 @@ export function SellFormScreen({ vm }: { vm: ViewModel }) {
         </div>
       ) : null}
       <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 6px' }}>
-        QUANTITY
+        QUANTITY<ReqMark />
       </label>
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-        <input aria-label="Quantity" inputMode="decimal" value={vm.dQty ?? ''} onChange={vm.setDQty} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', flex: '1', borderColor: str(vm.dQtyBorder) }} />
+        <input aria-label="Quantity" aria-required="true" inputMode="decimal" value={vm.dQty ?? ''} onChange={vm.setDQty} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', flex: '1', borderColor: str(vm.dQtyBorder) }} />
       </div>
-      <div style={{ marginTop: '8px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
+      <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '12px 4px 8px' }}>
+        UNIT<ReqMark />
+      </div>
+      <div>
+        <div role="radiogroup" aria-label="Unit" aria-required="true" style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
           {list(vm.dUnits).map((c, index) => (
             <div key={index} onClick={c?.tap} role="radio" style={{ cursor: 'pointer', padding: '9px 13px', borderRadius: '99px', fontSize: '13px', fontWeight: '600', transition: 'background .2s', background: str(c?.bg), color: str(c?.fg), border: `1px solid ${c?.border ?? ''}` }}>
               {c?.label}
@@ -73,29 +77,39 @@ export function SellFormScreen({ vm }: { vm: ViewModel }) {
           {vm.dQtyErr}
         </div>
       ) : null}
+      {vm.dUnitErr ? (
+        <div style={{ fontSize: '12px', color: '#B42318', margin: '6px 4px 0' }}>
+          {vm.dUnitErr}
+        </div>
+      ) : null}
       <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 6px' }}>
-        QUALITY / GRADE
+        QUALITY / GRADE<ReqMark />
       </label>
-      <input aria-label="Quality or grade" value={vm.dGrade ?? ''} onChange={vm.setDGrade} placeholder="e.g. Au 88% or unknown" style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', borderColor: str(vm.dGradeBorder) }} />
+      <input aria-label="Quality or grade" aria-required="true" value={vm.dGrade ?? ''} onChange={vm.setDGrade} placeholder="e.g. Au 88% or unknown" style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', borderColor: str(vm.dGradeBorder) }} />
       {vm.dGradeErr ? (
         <div style={{ fontSize: '12px', color: '#B42318', margin: '6px 4px 0' }}>
           {vm.dGradeErr}
         </div>
       ) : null}
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        FORM
+        FORM<ReqMark />
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
+      <div role="radiogroup" aria-label="Form" aria-required="true" style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
         {list(vm.dForms).map((c, index) => (
           <div key={index} onClick={c?.tap} role="radio" style={{ cursor: 'pointer', padding: '9px 13px', borderRadius: '99px', fontSize: '13px', fontWeight: '600', transition: 'background .2s', background: str(c?.bg), color: str(c?.fg), border: `1px solid ${c?.border ?? ''}` }}>
             {c?.label}
           </div>
         ))}
       </div>
+      {vm.dFormErr ? (
+        <div style={{ fontSize: '12px', color: '#B42318', margin: '6px 4px 0' }}>
+          {vm.dFormErr}
+        </div>
+      ) : null}
       <label style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 6px' }}>
-        DETAILS
+        DETAILS<ReqMark />
       </label>
-      <textarea aria-label="Details" value={vm.dDetails ?? ''} onChange={vm.setDDetails} placeholder="Where it is from, how it is stored, anything we should know" style={{ width: '100%', minHeight: '84px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '12px 15px', fontSize: '14px', resize: 'none', lineHeight: '1.45', borderColor: str(vm.dDetailsBorder) }} />
+      <textarea aria-label="Details" aria-required="true" value={vm.dDetails ?? ''} onChange={vm.setDDetails} placeholder="Where it is from, how it is stored, anything we should know" style={{ width: '100%', minHeight: '84px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '12px 15px', fontSize: '14px', resize: 'none', lineHeight: '1.45', borderColor: str(vm.dDetailsBorder) }} />
       {vm.dDetailsErr ? (
         <div style={{ fontSize: '12px', color: '#B42318', margin: '6px 4px 0' }}>
           {vm.dDetailsErr}

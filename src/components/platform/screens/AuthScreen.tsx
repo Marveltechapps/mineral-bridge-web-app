@@ -2,6 +2,7 @@
 import type { ViewModel } from '../../../types/platform';
 import { list, str } from '../../../lib/platform/view';
 import { Val } from '../ui/Val';
+import { ReqMark } from '../ui/ReqMark';
 
 export function AuthScreen({ vm }: { vm: ViewModel }) {
   return (
@@ -57,13 +58,13 @@ export function AuthScreen({ vm }: { vm: ViewModel }) {
         {vm.isSignup ? (
           <div style={{ animation: 'rise .35s ease-out both' }}>
             <label className="authLbl" style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '16px 2px 8px' }}>
-              FULL NAME
+              FULL NAME<ReqMark />
             </label>
-            <input className="authIn" aria-label="Full name" value={vm.authName ?? ''} onChange={vm.setAuthName} placeholder="Adaeze Okafor" style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', transition: 'border-color .2s, box-shadow .2s' }} />
+            <input className="authIn" aria-label="Full name" aria-required="true" value={vm.authName ?? ''} onChange={vm.setAuthName} placeholder="Adaeze Okafor" style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: '0 15px', fontSize: '15px', transition: 'border-color .2s, box-shadow .2s' }} />
           </div>
         ) : null}
         <label className="authLbl" style={{ display: 'block', fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '16px 2px 8px' }}>
-          {vm.authLabel}
+          {vm.authLabel}<ReqMark />
         </label>
         <div style={{ position: 'relative' }}>
           <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', display: 'flex' }}>
@@ -80,7 +81,7 @@ export function AuthScreen({ vm }: { vm: ViewModel }) {
               ))}
             </select>
           ) : null}
-          <input className="authIn" aria-label={vm.authLabel} type={vm.authType} value={vm.authValue ?? ''} onChange={vm.setAuthValue} placeholder={vm.authPh} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: `0 15px 0 ${vm.authPadL ?? ''}`, fontSize: '15px', transition: 'border-color .2s, box-shadow .2s' }} />
+          <input className="authIn" aria-label={vm.authLabel} aria-required="true" type={vm.authType} value={vm.authValue ?? ''} onChange={vm.setAuthValue} placeholder={vm.authPh} style={{ width: '100%', height: '52px', borderRadius: '14px', background: '#fff', border: '1px solid #E2E8F0', padding: `0 15px 0 ${vm.authPadL ?? ''}`, fontSize: '15px', transition: 'border-color .2s, box-shadow .2s' }} />
           {vm.authValid ? (
             <span style={{ position: 'absolute', right: '12px', top: '50%', marginTop: '-12px', width: '24px', height: '24px', borderRadius: '12px', background: '#17704C', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'pop .35s both' }}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
