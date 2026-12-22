@@ -45,7 +45,7 @@ export function PaymentScreen({ vm }: { vm: ViewModel }) {
         </div>
       </div>
       <div style={{ fontFamily: "'Inter',system-ui,sans-serif", fontWeight: '700', fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '.8px', color: '#5B6B82', margin: '20px 4px 8px' }}>
-        PAY WITH
+        PAY WITH<ReqMark />
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         {list(vm.quickPays).map((q, index) => (
